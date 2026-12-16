@@ -35,6 +35,7 @@ _UNIT = re.compile(r"(?<![^\d\s(])(km|kg|cm|mm|ml|m|g|l)(?=[\s.,?)]|$)")
 
 def to_unicode(s: str) -> str:
     """Convert a Kannada run. Units set in Latin type (5 km, 500 g) are kept as they are."""
+    s = s.replace("\u03bc", "\u00b5").replace("IÄ", "ಋ")  # some PDFs use Greek mu for the micro sign
     parts = _UNIT.split(s)  # odd positions are units
     return "".join(p if n % 2 else _convert(p) for n, p in enumerate(parts))
 

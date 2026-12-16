@@ -11,6 +11,8 @@ from nudi import is_nudi, to_unicode
     ("ºÉÃ¼ÀÄvÁÛ¼É", "ಹೇಳುತ್ತಾಳೆ"),
     ("DAiÉÄÌ", "ಆಯ್ಕೆ"),
     ("qÉæöÊªï", "ಡ್ರೈವ್"),
+    ("JμÀÄÖ", "ಎಷ್ಟು"),                      # Greek mu variant
+    ("IÄt", "ಋಣ"),
     ("12 km 600 m GzÀÝzÀ", "12 km 600 m ಉದ್ದದ"),  # units survive
 ])
 def test_to_unicode(codes, kannada):

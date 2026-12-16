@@ -1,0 +1,161 @@
+"""STEP 4: pull word problems out of the KTBS maths PDFs into data/problems.csv.
+
+Sources, read in place: the bilingual Class 5 books (English + Kannada) and the Kannada-medium Class 6 books.
+Text is copied as printed: Nudi font codes become Unicode, and nothing is translated or reworded.
+The font of each span says which language it is. In the bilingual books an English problem and the Kannada
+block right after it share a pair_id, but only if all their numbers agree; disagreements go to
+data/pair_mismatches.csv for a person to look at.
+"""
+import re
+from collections import Counter
+from pathlib import Path
+
+import pandas as pd
+import pymupdf
+
+from nudi import to_unicode
+
+ROOT = Path(__file__).resolve().parent
+BOOKS = [("bilingual", 5, "Bilingual Kannada-English - Class 05 - Mathematics Part {}.pdf"),
+         ("kannada", 6, "Kannada medium - Class 06 - Mathematics Part {}.pdf")]
+MARKER = re.compile(r"^\s*(\d{1,2}\s*[.)]|\(\s*(?:\d{1,2}|[a-zA-Z]|[ivx]+)\s*\)|[a-hA-H]\s*[.)])\s+")
+ASKS = re.compile(r"\?|ಕಂಡುಹಿಡಿಯಿರಿ|ಕಂಡು ಹಿಡಿಯಿರಿ|ಲೆಕ್ಕ ?ಹಾಕಿ|\b(?:Find|Calculate)\b")
+NUMBER = re.compile(r"\d+(?:,\d+)*(?:\.\d+)?")
+KN, EN = re.compile(r"[ಀ-೿]"), re.compile(r"[A-Za-z]")
+
+
+CLOCK = re.compile(r"(\d{1,2})[.:](\d\d)(?=\s*[AP]M)")
+FIGURE = re.compile(r"ಚಿತ್ರ|ಕೋಷ್ಟಕ|ಗ್ರಿಡ್|\b(?:figure|picture|image|table|grid|shown|given below)s?\b", re.I)
+LEFTOVER = re.compile(r"[À-ÖØ-öø-ÿµ\ufffd]")  # font codes that did not convert
+
+
+def numbers(text: str) -> Counter:
+    text = CLOCK.sub(lambda m: f"{int(m[1])} {m[2]}", text)  # 06:15 PM and 6.15 PM are the same time
+    return Counter(n.replace(",", "") for n in NUMBER.findall(text))
+
+
+def _row_text(spans) -> str:
+    """Join spans left to right. Neighbouring Nudi spans are merged first: a letter can be split across them."""
+    runs = []
+    for s in spans:
+        kind = "nudi" if "Nudi" in s["font"] else "rupee" if "Rupee" in s["font"] else "latin"
+        if runs and runs[-1][0] == kind:
+            runs[-1][1] += s["text"]
+        else:
+            runs.append([kind, s["text"]])
+    conv = {"nudi": to_unicode, "rupee": lambda t: t.replace("`", "₹"), "latin": lambda t: t}
+    text = "".join(conv[k](t) for k, t in runs)
+    return re.sub(r"\s+", " ", re.sub(r"[\ue000-\uf8ff]", " ", text)).strip()
+
+
+def page_rows(page) -> list[dict]:
+    """Visual rows of a page in reading order, without the rotated watermark and the page number."""
+    rows = []
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            spans = [s for s in line["spans"] if s["text"]]
+            if not spans or abs(line["dir"][1]) > 0.01 or not "".join(s["text"] for s in spans).strip():
+                continue
+            x0, y0, x1, y1 = line["bbox"]
+            base = max(spans, key=lambda s: len(s["text"]))["origin"][1]
+            if y0 > page.rect.height * 0.93:
+                continue
+            prev = rows[-1] if rows else None
+            if prev and abs(prev["base"] - base) < 3 and x0 >= prev["x1"] - 3 and x0 - prev["x1"] < 60:
+                prev["spans"] += [{"font": "gap", "text": " "}] + spans
+                prev["x1"] = x1
+            else:
+                prev = {"x0": x0, "x1": x1, "base": base, "spans": spans, "raised": False}
+                rows.append(prev)
+            # digits above or below the line are a fraction or a power; as flat text 1/3 would read "31"
+            prev["raised"] |= any(re.search(r"\d", s["text"]) and abs(s["origin"][1] - base) > 1.5 for s in spans)
+    out = []
+    for r in rows:
+        text = _row_text(r["spans"])
+        kn, en = len(KN.findall(text)), len(EN.findall(text))
+        r.update(text=text, lang="kn" if kn > en else "en" if en else None,
+                 broken=r["raised"] or any("SHREE" in s["font"] for s in r["spans"]) or bool(LEFTOVER.search(text)))
+        if text:
+            out.append(r)
+    return out
+
+
+def page_blocks(page) -> list[dict]:
+    """Group rows into paragraphs: a new one starts at a question marker, a language change or a wide gap."""
+    blocks, cur = [], None
+    for r in page_rows(page):
+        if r["lang"] is None and not MARKER.match(r["text"] + " "):
+            # Bare digits: a stacked fraction or a table cell. The paragraph around it may have lost a number.
+            if cur and -25 < r["base"] - cur["base"] < 25:
+                cur["broken"] = True
+            continue
+        marker = MARKER.match(r["text"] + " ")
+        gap = r["base"] - cur["base"] if cur else 0
+        new = (cur is None or marker or (r["lang"] and cur["lang"] and r["lang"] != cur["lang"])
+               or not 0 < gap < 24 or r["x0"] > cur["x1"])
+        if new:
+            cur = {"lang": r["lang"], "text": r["text"], "broken": False, "x1": 0, "marker": bool(marker)}
+            blocks.append(cur)
+        else:
+            cur["text"] += " " + r["text"]
+            cur["lang"] = cur["lang"] or r["lang"]
+        cur["base"], cur["x1"] = r["base"], max(cur["x1"], r["x1"])
+        cur["broken"] |= r["broken"]
+    for b in blocks:
+        b["text"] = MARKER.sub("", b["text"] + " ").strip()
+    return [b for b in blocks if b["text"]]
+
+
+def is_problem(text: str) -> bool:
+    """A word problem: has a number, asks something, and is mostly words."""
+    letters = len(KN.findall(text)) + len(EN.findall(text))
+    return (bool(numbers(text)) and bool(ASKS.search(text)) and 45 <= len(text) <= 700
+            and letters > 0.55 * len(text.replace(" ", "")) and "___" not in text and "□" not in text)
+
+
+def find_pdf(name: str) -> Path:
+    return next(ROOT.glob(f"Kannada medium textbooks*/**/{name}"))
+
+
+def extract() -> tuple[pd.DataFrame, pd.DataFrame]:
+    rows, bad, pair = [], [], 0
+    for kind, cls, pattern in BOOKS:
+        for part in (1, 2):
+            blocks = []
+            for n, page in enumerate(pymupdf.open(find_pdf(pattern.format(part))), start=1):
+                blocks += [b | {"page": n} for b in page_blocks(page)]
+
+            def add(b, pair_id=None):
+                rows.append({"lang": b["lang"], "class": cls, "book": kind, "part": part, "pdf_page": b["page"],
+                             "pair_id": pair_id, "needs_figure": bool(FIGURE.search(b["text"])), "text": b["text"]})
+
+            if kind == "kannada":
+                for b in blocks:
+                    if b["lang"] == "kn" and not b["broken"] and is_problem(b["text"]):
+                        add(b)
+                continue
+            for e, k in zip(blocks, blocks[1:]):
+                if not (e["lang"] == "en" and k["lang"] == "kn" and k["page"] - e["page"] <= 1
+                        and is_problem(e["text"]) and not e["broken"] and not k["broken"]):
+                    continue
+                if numbers(e["text"]) == numbers(k["text"]):
+                    pair += 1
+                    add(e, pair)
+                    add(k, pair)
+                else:
+                    bad.append({"part": part, "pdf_page": e["page"], "en": e["text"], "kn": k["text"]})
+    df = pd.DataFrame(rows).drop_duplicates(["lang", "text"])
+    both = df.groupby("pair_id")["lang"].transform("nunique")
+    df = df[df.pair_id.isna() | (both == 2)].reset_index(drop=True)
+    df["pair_id"] = df["pair_id"].astype("Int64")
+    df.insert(0, "id", range(1, len(df) + 1))
+    return df, pd.DataFrame(bad)
+
+
+if __name__ == "__main__":
+    problems, mismatches = extract()
+    (ROOT / "data").mkdir(exist_ok=True)
+    problems.to_csv(ROOT / "data" / "problems.csv", index=False)
+    mismatches.to_csv(ROOT / "data" / "pair_mismatches.csv", index=False)
+    print(problems.groupby(["book", "class", "part", "lang"]).size().to_string())
+    print(f"{problems.pair_id.nunique()} pairs; {len(mismatches)} held back because their numbers disagree")
