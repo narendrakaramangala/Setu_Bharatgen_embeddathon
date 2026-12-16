@@ -12,6 +12,7 @@ import pandas as pd
 import streamlit as st
 
 from embed import api_allowed, embed
+from language import LABEL, detect
 from topics import with_topics
 
 DATA = Path(__file__).resolve().parent / "data" / "problems.csv"
@@ -19,8 +20,8 @@ NAMES = {"kn": "Kannada", "en": "English"}
 OTHER = {"kn": "en", "en": "kn"}
 # A same-topic match must be at least this similar. About 95% of Kannada-English pairs on different topics score lower.
 SAME_TOPIC_MIN = 0.60
-NOTES = {"topic": "This is the closest problem on the same topic, not a translation. The story and numbers can be different.",
-         "any": "This is the closest match in our books, not a translation. It may be about something different."}
+LEVEL_GAP = 1  # a problem that is not a translation must be at most this many classes away
+TOPIC_NOTE = "This is the closest problem on the same topic, not a translation. The story and numbers can be different."
 
 
 @st.cache_data
@@ -44,7 +45,7 @@ def filter_words(df: pd.DataFrame, words: str) -> pd.DataFrame:
 
 
 def source(r) -> str:
-    book = "bilingual book" if r["book"] == "bilingual" else "Kannada-medium book"
+    book = "bilingual book" if r["book"] == "bilingual" else f"{r['book'].title()}-medium book"
     return f"Class {r['class']} maths, {book}, Part {r['part']}, PDF page {r['pdf_page']}"
 
 
@@ -56,34 +57,40 @@ def card(r, label: str):
         st.caption("This problem uses a picture or table. Look at the page in the book.")
 
 
-def choose(hits: pd.DataFrame, row=None) -> tuple[pd.Series, str]:
+def near_level(hits: pd.DataFrame, row) -> pd.DataFrame:
+    """Only the problems that are similar enough and within one class of the source problem."""
+    return hits[((hits["class"] - row["class"]).abs() <= LEVEL_GAP) & (hits["score"] >= SAME_TOPIC_MIN)]
+
+
+def choose(hits: pd.DataFrame, row) -> tuple[pd.Series | None, str]:
     """Pick the match to show from ranked hits, and say what kind it is:
-    "same"  the book's own translation, whatever the similarity says
-    "topic" the closest problem on the same topic, if it is similar enough
+    "same"  the same problem in the other language: the printed translation, or the same question in the other edition
+    "topic" the closest problem on the same topic
     "meta"  otherwise the closest problem in the same meta-class
-    "any"   the closest problem of all: for typed questions, which have no topic, or if the meta-class is empty"""
-    if row is not None:
-        if pd.notna(row["pair_id"]):
-            twin = hits[(hits["pair_id"] == row["pair_id"]).fillna(False).astype(bool)]
-            if len(twin):
-                return twin.iloc[0], "same"
-        topic = hits[(hits["topic"] == row["topic"]) & (hits["score"] >= SAME_TOPIC_MIN)]
-        if len(topic):
-            return topic.iloc[0], "topic"
-        meta = hits[hits["meta_class"] == row["meta_class"]]
-        if len(meta):
-            return meta.iloc[0], "meta"
-    return hits.iloc[0], "any"
+    "none"  nothing suitable. "topic" and "meta" must be similar enough and within one class."""
+    if pd.notna(row["pair_id"]):
+        twin = hits[(hits["pair_id"] == row["pair_id"]).fillna(False).astype(bool)]
+        if len(twin):
+            return twin.iloc[0], "same"
+    near = near_level(hits, row)
+    for kind, column in (("topic", "topic"), ("meta", "meta_class")):
+        found = near[near[column] == row[column]]
+        if len(found):
+            return found.iloc[0], kind
+    return None, "none"
 
 
-def show_matches(hits: pd.DataFrame, lang: str, row=None) -> pd.DataFrame:
-    """Show the chosen match and return the next three most similar problems."""
+def show_matches(hits: pd.DataFrame, lang: str, row) -> pd.DataFrame:
+    """Show the chosen match and return up to three more problems that are similar enough and at the same level."""
     best, kind = choose(hits, row)
+    if best is None:
+        st.info(f"No {NAMES[lang]} problem at this level yet")
+        return hits.head(0)
     card(best, {"same": f"The same problem in {NAMES[lang]}",
                 "meta": "Related topic (same area), not a translation"}.get(kind, f"The closest problem in {NAMES[lang]}"))
-    if kind in NOTES:
-        st.info(NOTES[kind])
-    return hits.drop(index=best.name).head(3)
+    if kind == "topic":
+        st.info(TOPIC_NOTE)
+    return near_level(hits, row).drop(index=best.name, errors="ignore").head(3)
 
 
 def show_practice(more: pd.DataFrame, df: pd.DataFrame, lang: str, title: str = "More like this"):
@@ -98,8 +105,7 @@ def show_practice(more: pd.DataFrame, df: pd.DataFrame, lang: str, title: str = 
 
 def show_typed(query: np.ndarray, df: pd.DataFrame, vecs: np.ndarray, target: str, figures: bool = False):
     """Up to three matches for a typed question in the other language, then three in the student's own language.
-    Both searches cover every class. Only Class 5 has English problems, so an older student's closest problem is
-    often a Kannada one."""
+    Both searches cover every class: a typed question has no class of its own."""
     close = {}
     for lang in (target, OTHER[target]):
         hits = rank(query, df, vecs, lang, figures)
@@ -136,11 +142,11 @@ def main():
         classes = sorted(df.loc[df["lang"] == lang, "class"].unique())
         cls = st.selectbox("Class", classes, format_func=lambda c: f"Class {c}", key=f"class_{lang}")
         figures = st.checkbox("Include problems that need a picture")
-        if cls > 5:
-            st.caption(f"Class {cls} problems are only available in Kannada, so you will see a similar or related "
-                       "English problem from Class 5.")
-        elif lang == "en":
-            st.caption("Our books have English problems for Class 5 only. Start in Kannada to see Classes 5 to 10.")
+        there = df.loc[df["lang"] == OTHER[lang], "class"]
+        if not ((there - cls).abs() <= LEVEL_GAP).any():
+            st.caption(f"Our books have no {NAMES[OTHER[lang]]} problems near Class {cls} yet.")
+        elif cls not in set(there):
+            st.caption(f"Our books have no {NAMES[OTHER[lang]]} problems for Class {cls}, so you may see one from a nearby class.")
 
     target = OTHER[lang]
     browse, ask = st.tabs(["Choose a problem", "Type your own"])
@@ -160,21 +166,25 @@ def main():
                 card(row, f"Your problem in {NAMES[lang]}")
             with right:
                 more = show_matches(hits, target, row)
-            show_practice(more, df, target)
+            if len(more):
+                show_practice(more, df, target)
     with ask:
         ready = api_allowed()
         if not ready:
             st.info("Typing your own problem is switched off for now. Please choose a problem from the book instead.")
         with st.form("ask"):
-            text = st.text_area(f"Your problem in {NAMES[lang]}", disabled=not ready, max_chars=700)
+            text = st.text_area("Your question", disabled=not ready, max_chars=700,
+                                help="Kannada, English, or Kannada in English letters.")
             go = st.form_submit_button("Find the closest problem", disabled=not ready)
         if go and text.strip():
+            found = detect(text)
+            st.caption(f"Detected language: {LABEL[found]}" if found else "We could not tell which language this is.")
             try:
                 query = embed([text.strip()])[0]
             except RuntimeError:
                 st.error("The search did not work. Please try again later, or choose a problem from the book.")
             else:
-                show_typed(query, df, vecs, target, figures)
+                show_typed(query, df, vecs, "kn" if found == "en" else "en", figures)
 
 
 if __name__ == "__main__":

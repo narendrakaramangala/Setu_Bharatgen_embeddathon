@@ -1,6 +1,7 @@
 """STEP 6: how well does param2-embedding find a problem in the other language?
 
-Ground truth: the English-Kannada pairs printed in the bilingual Class 5 books.
+Ground truth: the English-Kannada pairs printed in the bilingual Class 5 books. Once English-medium books are added, the
+pairs between editions (same exercise, question and numbers, see extract.py) are scored in a section of their own.
   en->kn: each English problem against every Kannada problem, Classes 5 to 10
   kn->en: each Kannada problem that has a twin against every English problem
 The three number modes are compared on the first four books only (the bilingual Class 5 and the Class 6 ones), because
@@ -49,12 +50,14 @@ def model(mode: str):
     return sim
 
 
-def evaluate(df: pd.DataFrame, modes=MODES) -> tuple[pd.DataFrame, list[str]]:
+def evaluate(df: pd.DataFrame, modes=MODES, asked=None) -> tuple[pd.DataFrame, list[str]]:
+    """Scores for the paired problems; `asked` limits the queries to some rows, but every problem stays a candidate."""
+    asked = df["pair_id"].notna() if asked is None else asked & df["pair_id"].notna()
     methods = {"numbers only (no model)": number_overlap, "character TF-IDF (no model)": char_tfidf}
     methods |= {f"param2-embedding, {m}": model(m) for m in modes}
     rows, misses = [], []
     for src, dst in (("en", "kn"), ("kn", "en")):
-        q = df[(df["lang"] == src) & df["pair_id"].notna()]
+        q = df[(df["lang"] == src) & asked]
         c = df[df["lang"] == dst].reset_index(drop=True)
         where = {p: i for i, p in c["pair_id"].items() if pd.notna(p)}
         target = np.array([where[p] for p in q["pair_id"]])
@@ -115,9 +118,14 @@ def report(title: str, table: pd.DataFrame, misses: list[str]) -> str:
 if __name__ == "__main__":
     problems = with_topics(pd.read_csv(ROOT / "data" / "problems.csv", dtype={"pair_id": "Int64"}))
     vectors = embed(problems["text"].tolist())
-    first = problems[(problems["book"] == "bilingual") | (problems["class"] == 6)]
+    first = problems[(problems["book"] == "bilingual") | (problems["book"] == "kannada") & (problems["class"] == 6)]
+    first = first.assign(pair_id=first["pair_id"].where(first["book"] == "bilingual"))
+    printed = problems["book"] == "bilingual"
+    matched = problems["pair_id"].notna() & ~printed
+    editions = [report("## Matching the English-medium and Kannada-medium editions, all books", *evaluate(problems, ("raw",), matched)),
+                "These pairs were chosen because their numbers agree, so the numbers-only method has an advantage here.", ""] if matched.any() else []
     text = "\n".join(["# Evaluation", "",
-                      report("## Finding the same problem in the other language, all books", *evaluate(problems, ("raw",))),
+                      report("## Finding the same problem in the other language, all books", *evaluate(problems, ("raw",), printed)), *editions,
                       report("## The three number modes, first four books", *evaluate(first)), meta_report(problems, vectors), "", cluster_report(problems, vectors), ""])
     (ROOT / "eval").mkdir(exist_ok=True)
     (ROOT / "eval" / "results.md").write_text(text)

@@ -132,15 +132,23 @@ old font that we do not convert, and those parts are left out. Pages and problem
    candidates are set aside for a person to check. Problems whose fractions or root signs lost their layout are dropped.
 3. `embed.py` gets a 2048-number vector for each problem from `param2-embedding` and saves it in `cache/`.
 4. `app.py` ranks problems in the other language by cosine similarity and shows the first of these that exists:
-   - the translation printed in the book
-   - the closest problem on the same topic, if its similarity is at least 0.60 (about 96% of Kannada–English pairs on
-     different topics score lower)
+   - the same problem: the translation printed in the book, or the same question in the other edition
+   - the closest problem on the same topic
    - the closest problem in the same meta-class, labelled "Related topic (same area), not a translation"
+   - otherwise, "No English problem at this level yet"
+
+   The second and third must be within one class of the student's problem, with a similarity of at least 0.60 (about 96% of
+   Kannada–English pairs on different topics score lower).
+
+**Adding English-medium books.** `extract.py` pairs an English-medium book with the Kannada edition by class, chapter, exercise
+and question number, and only if all the numbers in the two texts agree. This uses the books' own numbering, not the model, so the
+pairs can be used to test the model. No such book is in the collection yet.
 
 The collection has 175 Class 5 pairs and 1,447 more problems in Kannada, from Classes 5 to 10. `books.py` finds the books and
 lists their chapters.
 
-For a typed question, it searches every class and shows up to three problems in each language with a similarity of at least
+For a typed question, `language.py` works out whether it is in Kannada, English or romanised Kannada, using the script and a
+list of common words, not a model. The app shows the result, searches every class and gives up to three problems in each language with a similarity of at least
 0.60, or says it found nothing close.
 
 ## Run it
@@ -201,9 +209,9 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 
 ## Known limits
 
-- **Only Class 5 has English text.** There is no English book for Classes 6 to 10 in the collection, so those problems show a
-  Class 5 English problem. 305 of 1,305 have one on the same topic that is similar enough; the rest show a related topic, which
-  for Classes 9 and 10 is often far from the original. English editions of these books would fix this without new code for search.
+- **Only Class 5 has English text.** There is no English book for Classes 6 to 10 in the collection, so the app
+  shows an English problem for 203 of the 250 Class 6 problems and for none from Classes 7 to 10, where it says there is no
+  English problem at this level yet. English editions of these books would fix this.
 - Many entries from Classes 6 to 10 are discussion questions, worked examples or explanations and not word problems.
 - A few entries carry a stray heading or sentence from the page around them.
 - Problems that need a picture are hidden unless the student asks for them.
@@ -220,6 +228,7 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 | `scale.py`, `scale.md` | scaling measurements |
 | `extract.py` | problems and pairs from the PDFs |
 | `app.py` | the student app |
+| `language.py` | detects the language of a typed question by fixed rules |
 | `evaluate.py`, `sanity.py` | the full evaluation and the first small check |
 | `topics.py`, `topic_map_template.html` | topic categories, topic scores and the t-SNE map |
 | `own_words.py`, `data/own_words_eval.csv` | the evaluation with questions in a student's own words |

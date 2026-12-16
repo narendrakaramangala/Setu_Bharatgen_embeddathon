@@ -32,6 +32,7 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 - `scale.py`: scaling measurements, written to `scale.md`
 - `embed.py`: `embed(texts)`, which batches, retries, uses the disk cache (`cache/`) and logs calls (`logs/api_calls.jsonl`)
 - `preprocess.py`: `mask_numbers(text, mode)`, where mode is `raw`, `words` or `mask`
+- `language.py`: rule-based language detection for typed questions (no model)
 - `sanity.py`: the STEP 3 sanity check on `data/sanity_pairs.csv`
 - `extract.py`, `app.py`, `evaluate.py`: STEPs 4–6
 - `solver.py`: rule-based solvers, standard library only, no model; `check_answers.py` scores them against `data/solver_key.csv`

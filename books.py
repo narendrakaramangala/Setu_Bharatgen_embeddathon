@@ -1,6 +1,7 @@
 """The textbooks: which files are read, and which topic each chapter belongs to.
 
-Every PDF under "Kannada medium textbooks*" named "<medium> - Class NN - Mathematics Part N.pdf" is picked up by itself.
+Every PDF under a folder "*textbooks*" named "<medium> - Class NN - Mathematics Part N.pdf" is picked up by itself.
+The medium is "Kannada medium", "English medium" or "Bilingual Kannada-English"; a single-volume book needs no "Part N".
 A new book works without an entry in CHAPTERS: its problems get the topic "Unsorted" until its chapters are listed.
 Chapters are grouped into shared topics by hand, and topics into meta-classes by hand in data/meta_classes.csv.
 """
@@ -9,8 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-NAME = re.compile(r"(Bilingual Kannada-English|Kannada medium) - Class (\d+) - Mathematics Part (\d+)\.pdf")
-MEDIUM = {"Bilingual Kannada-English": "bilingual", "Kannada medium": "kannada"}
+NAME = re.compile(r"(Bilingual Kannada-English|Kannada medium|English medium) - Class (\d+) - Mathematics(?: Part (\d+))?\.pdf")
+MEDIUM = {"Bilingual Kannada-English": "bilingual", "Kannada medium": "kannada", "English medium": "english"}
 SKIP, UNSORTED = "", "Unsorted"  # SKIP: answer pages and cut-out sheets, which hold no problems
 
 
@@ -26,17 +27,20 @@ class Book:
         return self.medium, self.cls, self.part
 
     def __str__(self):
-        return f"Class {self.cls} Part {self.part}, {'bilingual' if self.medium == 'bilingual' else 'Kannada medium'}"
+        return f"Class {self.cls} Part {self.part}, {'bilingual' if self.medium == 'bilingual' else self.medium.title() + ' medium'}"
 
 
 def find_books(root: Path = ROOT) -> list[Book]:
-    """All textbooks, the bilingual ones first. Class 6 comes next because its problem numbers are used in the evaluations."""
+    """All textbooks, the bilingual ones first. Class 6 comes next because its problem numbers are used in the evaluations.
+    English-medium books go last, so that adding them does not change any existing problem number."""
     books = []
-    for path in root.glob("Kannada medium textbooks*/**/*.pdf"):
+    for path in root.glob("*textbooks*/**/*.pdf"):
         m = NAME.fullmatch(path.name)
-        if m:
-            books.append(Book(path, MEDIUM[m[1]], int(m[2]), int(m[3])))
-    return sorted(books, key=lambda b: (b.medium != "bilingual", b.cls != 6, b.cls, b.part))
+        if not m:
+            print(f"Ignored, the file name does not fit: {path.name}")
+        else:
+            books.append(Book(path, MEDIUM[m[1]], int(m[2]), int(m[3] or 1)))
+    return sorted(books, key=lambda b: (b.medium == "english", b.medium != "bilingual", b.cls != 6, b.cls, b.part))
 
 
 # (medium, class, part): [(first PDF page, chapter, topic)]. Bilingual names are the book's; the others are in English here.

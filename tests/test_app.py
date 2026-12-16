@@ -40,31 +40,34 @@ def test_every_class_can_be_chosen(at):
 
 
 @pytest.mark.parametrize("cls", [6, 7, 8, 9, 10])
-def test_older_classes_are_never_called_a_translation(at, cls):
+def test_level_guard(at, cls):
+    """Anything that is not the same problem is within one class and similar enough; otherwise the app says so."""
     at.sidebar.selectbox[0].set_value(cls).run()
     df, vecs = app.load(app.DATA.stat().st_mtime)
     seen = {}
-    for i in df.index[(df["class"] == cls) & ~df.needs_figure]:
-        seen.setdefault(app.choose(app.rank(vecs[i], df, vecs, "en"), df.loc[i])[1], i)
-    assert "meta" in seen and set(seen) <= {"topic", "meta"}
+    for i in df.index[(df["class"] == cls) & (df["lang"] == "kn") & ~df.needs_figure]:
+        best, kind = app.choose(app.rank(vecs[i], df, vecs, "en"), df.loc[i])
+        assert kind in ("same", "none") or abs(best["class"] - cls) <= 1 and best["score"] >= app.SAME_TOPIC_MIN
+        seen.setdefault(kind, i)
     for kind, i in seen.items():
         at.main.selectbox[0].set_value(i).run()
-        assert not at.exception and "The same problem" not in page(at)
+        assert not at.exception and ("The same problem" in page(at)) == (kind == "same")
         assert ("Related topic (same area), not a translation" in page(at)) == (kind == "meta")
-        assert any("not a translation" in n.value for n in at.info) == (kind == "topic")
+        assert any("No English problem at this level yet" in n.value for n in at.info) == (kind == "none")
+        assert kind != "none" or not at.subheader
 
 
 def test_choose_order():
-    hits = pd.DataFrame({"pair_id": pd.array([1, 2, 3], "Int64"), "topic": ["Time", "Data", "Fractions"],
+    hits = pd.DataFrame({"pair_id": pd.array([1, 2, 3], "Int64"), "topic": ["Time", "Data", "Fractions"], "class": [5, 5, 5],
                          "meta_class": ["M", "M", "A"], "score": [0.9, 0.58, 0.5]})
-    row = lambda pair, topic, meta: pd.Series({"pair_id": pair, "topic": topic, "meta_class": meta})
-    pick = lambda *a: (lambda best, kind: (best.name, kind))(*app.choose(hits, row(*a)))
-    assert pick(3, "Time", "M") == (2, "same")  # the printed translation wins even when it ranks last
+    row = lambda pair, topic, meta, cls=6: pd.Series({"pair_id": pair, "topic": topic, "meta_class": meta, "class": cls})
+    pick = lambda *a: (lambda best, kind: (None if best is None else best.name, kind))(*app.choose(hits, row(*a)))
+    assert pick(3, "Time", "M", 9) == (2, "same")  # the same problem wins even when it ranks last
     assert pick(pd.NA, "Time", "M") == (0, "topic")
     assert pick(pd.NA, "Data", "M") == (0, "meta")  # same topic exists but is not similar enough
-    assert pick(pd.NA, "Fractions", "A") == (2, "meta")
-    assert pick(pd.NA, "Maps", "G") == (0, "any")
-    assert app.choose(hits)[1] == "any"
+    assert pick(pd.NA, "Time", "M", 7) == (None, "none")  # two classes away
+    assert pick(pd.NA, "Fractions", "A") == (None, "none")  # not similar enough
+    assert pick(pd.NA, "Maps", "G") == (None, "none")
 
 
 def test_word_filter_without_hits(at):
@@ -91,7 +94,7 @@ def ask(monkeypatch, at, qid):
     from own_words import load_questions
     q = load_questions().set_index("qid").loc[qid]
     monkeypatch.setenv("SETU_ALLOW_API", "1")
-    at.sidebar.radio[0].set_value("en" if q["lang"] == "en" else "kn").run()
+    at.run()
     at.text_area[0].set_value(q["query"])
     at.button[0].click().run()
     assert not at.exception
@@ -102,6 +105,15 @@ def test_typed_question_shows_close_problems(at, monkeypatch):
     ask(monkeypatch, at, "q01")
     assert any("The closest problems in Kannada" in h.value for h in at.subheader)
     assert any("not translations of yours" in i.value for i in at.info)
+
+
+@pytest.mark.parametrize("qid, label, first", [("q01", "English", "Kannada"), ("q02", "Kannada", "English"),
+                                               ("q03", "Romanised Kannada", "English")])
+def test_typed_question_language_is_detected(at, monkeypatch, qid, label, first):
+    ask(monkeypatch, at, qid)  # the sidebar is set to Kannada throughout
+    assert at.text_area[0].label == "Your question"
+    assert any(c.value == f"Detected language: {label}" for c in at.caption)
+    assert first in next(h.value for h in at.subheader if "The closest problems" in h.value)
 
 
 def test_typed_search_covers_all_classes():

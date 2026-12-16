@@ -11,7 +11,7 @@ data/*.jsonl
 !data/solver_key.csv
 *.pdf
 *.zip
-Kannada medium textbooks*/
+*textbooks*/
 Param_Embeddings_Lab_NKC.ipynb
 
 # runtime
