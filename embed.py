@@ -24,6 +24,7 @@ DIM = 2048
 BATCH = 64
 MAX_TRIES = 3
 TIMEOUT = 60
+BULK_TIMEOUT = 180  # a full batch can take over a minute when the API is busy
 CACHE_DIR = ROOT / "cache"
 LOG_FILE = ROOT / "logs" / "api_calls.jsonl"
 
@@ -93,7 +94,7 @@ def _call_api(batch: list[str]) -> np.ndarray:
     for attempt in range(1, MAX_TRIES + 1):
         t0 = time.time()
         try:
-            r = requests.post(URL, headers=headers, json={"model": MODEL, "input": batch}, timeout=TIMEOUT)
+            r = requests.post(URL, headers=headers, json={"model": MODEL, "input": batch}, timeout=TIMEOUT if len(batch) < 10 else BULK_TIMEOUT)
             status = r.status_code
         except (requests.Timeout, requests.ConnectionError) as e:
             r, status = None, type(e).__name__

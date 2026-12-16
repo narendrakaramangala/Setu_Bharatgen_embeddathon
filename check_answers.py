@@ -111,7 +111,7 @@ def main():
     df, key = load()
     five = class5(df, key)
     own, q = own_words(df, key)
-    six = df[df["class"] == 6]
+    six = df[(df["class"] == 6) & (df["book"] == "kannada")]
     now = run((r.id, r.text, r.lang, route(r.topic), *(key.loc[str(r.id), ["answer", "unit"]] if str(r.id) in key.index else ("not checked", "")))
               for r in six.itertuples())
     now = now[now["given"]]

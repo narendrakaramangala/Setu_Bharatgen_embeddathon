@@ -38,7 +38,7 @@ def rows(*items):
     """Blocks as page_blocks makes them, from (heading row or None, question marker)."""
     out = []
     for text, marker in items:
-        h = heading({"text": text, "size": 14}) if text else None
+        h = heading({"text": text, "size": 14, "lang": "en"}) if text else None
         out.append({"heads": [(0, h)] if h else [], "marker": marker})
     number_questions(out)
     return [b["ref"] for b in out]
@@ -72,8 +72,8 @@ def test_an_english_medium_book_is_read_and_found(tmp_path):
     for y, size, text in ((80, 16, "EXERCISE 1.1"), (120, 12, "1. Find the HCF of the numbers 96 and 404 and then their LCM."),
                           (160, 12, "2. The sum of two numbers is 27 and the product is 182. Find them.")):
         page.insert_text((72, y), text, fontsize=size)
-    doc.save(folder / "English medium - Class 10 - Mathematics.pdf")
+    doc.save(folder / "English medium - Class 04 - Mathematics.pdf")
     books = find_books(tmp_path)
-    assert [b.key for b in books] == [("english", 10, 1)]
+    assert [b.key for b in books] == [("english", 4, 1)]
     df, _, report = extract(books)
     assert not report["skipped"][0] and df["ref"].tolist() == ["ex 1.1/q1", "ex 1.1/q2"] and set(df["lang"]) == {"en"}

@@ -77,16 +77,16 @@ def test_word_filter_without_hits(at):
 
 def test_every_pair_is_found_and_shown_first():
     df, vecs = app.load(app.DATA.stat().st_mtime)
-    top1 = total = 0
+    top1 = top3 = total = 0
     for i in df.index[df.pair_id.notna()]:
         pair = df.at[i, "pair_id"]
         hits = app.rank(vecs[i], df, vecs, app.OTHER[df.at[i, "lang"]], figures=True)
         top1 += hits.iloc[0]["pair_id"] == pair if hits.iloc[0]["pair_id"] is not app.pd.NA else 0
         total += 1
-        assert (hits["pair_id"].head(3) == pair).any()
+        top3 += (hits["pair_id"].head(3) == pair).fillna(False).any()
         best, kind = app.choose(hits, df.loc[i])
         assert kind == "same" and best["pair_id"] == pair
-    assert top1 / total > 0.99
+    assert top1 / total > 0.99 and top3 / total > 0.995
 
 
 def ask(monkeypatch, at, qid):

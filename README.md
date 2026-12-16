@@ -4,8 +4,7 @@ Setu is for students in Karnataka who are moving from Kannada medium to English 
 often know the maths but not the English it is asked in. In Setu, a student picks a textbook problem in the language they
 know and sees the same problem, or the closest one available, in the other language.
 
-It holds 1,797 problems from the 14 Kannada-medium and bilingual maths textbooks we have, Classes 5 to 10. English
-problems come from Class 5 only.
+It holds 3,552 problems from 24 maths textbooks for Classes 5 to 10: 1,622 in Kannada and 1,930 in English.
 
 Built for the BharatGen Embeddathon with one model, `param2-embedding`.
 
@@ -14,25 +13,28 @@ Built for the BharatGen Embeddathon with one model, `param2-embedding`.
 
 ## Results
 
-Task: given a problem in one language, find the same problem in the other. The ground truth is the 175
-English–Kannada pairs printed in the bilingual Class 5 books.
+Task: given a problem in one language, find the same problem in the other, among 1,622 Kannada or 1,930 English problems.
+There are two sets of known pairs:
 
-| Method | English → Kannada, right answer first | Kannada → English, right answer first |
-| --- | --- | --- |
-| Shared numbers only (no model) | 66.9% | 74.9% |
-| Character TF-IDF (no model) | 18.9% | 60.0% |
-| **param2-embedding** | **100%** | **99.4%** |
+- **Bilingual books:** 175 pairs printed side by side in the Class 5 books.
+- **Separate editions:** 363 pairs from Classes 6 to 10, where the English and Kannada books have the same question number in the
+  same exercise and the same numbers in the text. The model plays no part in choosing them.
 
-English queries search all 1,622 Kannada problems (Classes 5 to 10). Kannada queries search 175 English problems. Ties
-count as misses. Going from 425 to 1,622 Kannada problems cost the model nothing, while TF-IDF fell from 40.6% to 18.9%.
+| Right answer first | Bilingual, English → Kannada | Bilingual, Kannada → English | Editions, English → Kannada | Editions, Kannada → English |
+| --- | --- | --- | --- | --- |
+| Shared numbers only (no model) | 66.9% | 65.7% | 65.3% | 62.8% |
+| Character TF-IDF (no model) | 18.9% | 40.6% | 28.9% | 39.4% |
+| **param2-embedding** | **100%** | **99.4%** | **99.4%** | **98.3%** |
+
+Ties count as misses. The edition pairs favour the numbers-only method, because they were chosen for having equal numbers.
 Full table and every miss: [eval/results.md](eval/results.md).
 
-With the numbers hidden (tested on the first four books), the model still finds the right problem about 95% of the time, so it is matching meaning
-and not just digits. Most of the misses in that mode are near-identical problems that differ only in their numbers.
+With the numbers hidden (tested on the first four books), the model still finds the right problem about 95% of the time, so it is matching
+meaning and not just digits. Most of the misses in that mode are near-identical problems that differ only in their numbers.
 
-**What this does not show.** Each query is the publisher's own version of a problem in the collection, and both come
-from the same books. Questions in a student's own words are harder; see the next section. Classes 6 to 10 have no printed
-translations to check against, only the topic check below. Only 175 pairs were tested.
+**What this does not show.** Each query is the publisher's own version of a problem in the collection. Questions in a student's
+own words are harder; see the next section. Claude read 58 of the 363 edition pairs, picked at random, and found no wrong one, but no
+person has checked them.
 
 ### Questions in a student's own words
 
@@ -42,12 +44,15 @@ no single right problem for these, so a match counts if it is on the question's 
 
 | Searching all problems | Top match on topic | Topic in top 3 |
 | --- | --- | --- |
-| **param2-embedding** | **20 of 38 (53%)** | **31 of 38 (82%)** |
+| **param2-embedding** | **19 of 38 (50%)** | **29 of 38 (76%)** |
 | English | 9 of 13 | 12 of 13 |
-| Kannada script | 6 of 13 | 10 of 13 |
-| Romanised or mixed | 5 of 12 | 9 of 12 |
-| Character TF-IDF (no model) | 16 of 38 (42%) | 23 of 38 (61%) |
+| Kannada script | 6 of 13 | 8 of 13 |
+| Romanised or mixed | 4 of 12 | 9 of 12 |
+| Character TF-IDF (no model) | 18 of 38 (47%) | 25 of 38 (66%) |
 | By chance | 5% | |
+
+Here the model is only slightly ahead of plain text matching. When the search is limited to the other language, as in the app's first
+list, it finds the topic in the top 3 for 24 of 38.
 
 All 38 maths questions reach the app's 0.60 similarity threshold, but so do 3 of the 6 others. The set is
 small, and its questions and labels have not yet been reviewed by a second person, so treat these as rough figures.
@@ -63,18 +68,16 @@ For each problem we look at its nearest neighbour, leaving out its own translati
 
 | Test | Same topic | By chance | Same meta-class | By chance |
 | --- | --- | --- | --- | --- |
-| Any problem → nearest of all problems | 65% | 7% | 77% | 27% |
-| English → nearest Kannada | 52% | 5% | 71% | 28% |
-| Class 5 Kannada → nearest English | 56% | 17% | 72% | 40% |
-| Class 6 Kannada → nearest English (Class 5) | 29% | 6% | 66% | 28% |
-| Classes 6–10 Kannada → nearest English (Class 5) | 27% | 6% | 50% | 21% |
+| Any problem → nearest of all problems | 82% | 7% | 88% | 26% |
+| English → nearest Kannada | 75% | 7% | 85% | 26% |
+| Class 5 Kannada → nearest English | 38% | 3% | 60% | 26% |
+| Class 6 Kannada → nearest English | 90% | 8% | 94% | 26% |
+| Classes 6–10 Kannada → nearest English | 80% | 8% | 88% | 26% |
 
-The last two rows cover only the problems whose topic also appears in the English problems (203 and 493). The scores are
-low partly because Class 5 has very few English problems on some topics, such as fractions and angles. Topics that start
-later, such as algebra and trigonometry, have no English problem at all.
+Class 5 scores lower partly because many of its topics, such as adding or weighing, also come up in other chapters of other classes.
 
 K-means with four clusters, run on the same vectors without any labels, only partly recovers the meta-classes: purity
-0.53 (0.36 with shuffled labels) and adjusted Rand index 0.21 (0 is random, 1 is perfect).
+0.55 (0.33 with shuffled labels) and adjusted Rand index 0.26 (0 is random, 1 is perfect).
 
 Open `eval/topic_map.html` in a browser for a t-SNE map coloured by meta-class. The topic list is in
 [eval/topics.md](eval/topics.md).
@@ -93,7 +96,7 @@ and shapes. The other topics, such as data, maps, algebra and trigonometry, have
 | Checked on | Have an answer | Solver answered | Right |
 | --- | --- | --- | --- |
 | Class 5 bilingual books, 350 texts (seen while writing the rules) | 194 | 154 (79%) | 154 of 154 |
-| Questions in a student's own words, 44 (also seen) | 30 | 13 (43%) | 13 of 13 |
+| Questions in a student's own words, 44 (also seen) | 30 | 12 (40%) | 12 of 12 |
 | **Class 6, 250 texts, first run, not seen before** | not counted | 8 | **3 of 8** |
 
 **The Class 6 row is the fair one.** The 100% rows show that the rules fit the texts they were written for, not how they
@@ -107,20 +110,23 @@ Scores for each case are in [eval/answers_check.md](eval/answers_check.md).
 
 | Measure | Result |
 | --- | --- |
-| Problems indexed | 1,797 from 14 textbooks, Classes 5 to 10 |
-| Embedding throughput, batches of 64 | 15.4 texts per second, one batch at a time |
-| Typed question, API call and search | median 462 ms, p95 607 ms (20 questions) |
-| Index size on disk | 14.7 MB of vectors and 1.0 MB of text |
-| Adding one new book, PDF to searchable | 6.7 s (136 pages, 93 problems) |
+| Problems indexed | 3,552 from 24 textbooks, Classes 5 to 10 |
+| Embedding throughput, batches of 64 | 22.4 texts per second, one batch at a time |
+| Typed question, API call and search | median 400 ms, p95 653 ms (20 questions) |
+| Index size on disk | 29.1 MB of vectors and 1.5 MB of text |
+| Adding one new book, PDF to searchable | 6.1 s (136 pages, 93 problems) |
 
 - **A new book needs no code change.** A PDF with the usual file name is found, checked, read and embedded by itself.
-  Only its new texts are sent. Listing its chapters, which gives its problems a topic, is done by hand and is not in the 6.7 s.
-- **Search is not the slow part.** It takes about 7 ms of the 462; the rest is the API call, which does not grow with the collection.
+  Only its new texts are sent. Listing its chapters, which gives its problems a topic, is done by hand and is not in the 6.1 s.
+- **Search is not the slow part.** It takes about 10 ms of the 400; the rest is the API call, which does not grow with the collection.
 - **Browsing is free.** It uses stored vectors and works without a network connection.
-- **At 100,000 problems** the vectors would take about 820 MB and about 1.8 hours to embed at this speed. We would move to a
+- **At 100,000 problems** the vectors would take about 820 MB and about 1.2 hours to embed at this speed. We would move to a
   FAISS index, split the stored vectors into shards, and send batches in parallel. None of that is built.
 
-All 14 textbooks have readable text, so none was skipped. Some chapters of the two Kannada-medium Class 5 books use a second
+- **The API can be slow when busy.** In one spell on the evening of 16 December a batch of 64 took up to 101 s and 4 calls timed
+  out. Finished batches are saved, so the run carried on from where it stopped.
+
+All 24 textbooks used have readable text, so none was skipped. Some chapters of the two Kannada-medium Class 5 books use a second
 old font that we do not convert, and those parts are left out. Pages and problems per book are in
 [eval/books.csv](eval/books.csv). Details and method: [scale.md](scale.md).
 
@@ -140,12 +146,11 @@ old font that we do not convert, and those parts are left out. Pages and problem
    The second and third must be within one class of the student's problem, with a similarity of at least 0.60 (about 96% of
    Kannada–English pairs on different topics score lower).
 
-**Adding English-medium books.** `extract.py` pairs an English-medium book with the Kannada edition by class, chapter, exercise
-and question number, and only if all the numbers in the two texts agree. This uses the books' own numbering, not the model, so the
-pairs can be used to test the model. No such book is in the collection yet.
+**Pairing the editions.** `extract.py` pairs an English-medium book with the Kannada edition by class, chapter, exercise and
+question number, and only if the two texts contain the same numbers. Another 55 candidates were held back because their numbers differ,
+often only because one book writes "two" and the other "2".
 
-The collection has 175 Class 5 pairs and 1,447 more problems in Kannada, from Classes 5 to 10. `books.py` finds the books and
-lists their chapters.
+The collection has 538 pairs: 175 printed and 363 matched between editions. `books.py` finds the books and lists their chapters.
 
 For a typed question, `language.py` works out whether it is in Kannada, English or romanised Kannada, using the script and a
 list of common words, not a model. The app shows the result, searches every class and gives up to three problems in each language with a similarity of at least
@@ -161,13 +166,19 @@ python -m venv .venv
 ```
 
 **Add the textbooks.** The books are marked "Not to be republished", so neither the PDFs nor the extracted text is in
-this repository. Get them from Karnataka Textbook Society (KTBS) and put them in any subfolder of a
-folder whose name starts with `Kannada medium textbooks`, in the project root, with these names:
+this repository. Put them in any folder in the project root with `textbooks` in its name, using these names:
 
-```
-Bilingual Kannada-English - Class 05 - Mathematics Part 1.pdf   (and Part 2)
-Kannada medium - Class 05 - Mathematics Part 1.pdf              (and Part 2; the same for Classes 06 to 10)
-```
+| Books | Get them from | File name |
+| --- | --- | --- |
+| Bilingual, Class 5 | [Karnataka Textbook Society](https://textbooks.karnataka.gov.in/) | `Bilingual Kannada-English - Class 05 - Mathematics Part 1.pdf`, and Part 2 |
+| Kannada medium, Classes 5 to 10 | the same site, 2026-27 edition | `Kannada medium - Class 05 - Mathematics Part 1.pdf`, and so on |
+| English medium, Classes 9 and 10 | the same site, 2026-27 edition | `English medium - Class 09 - Mathematics Part 1.pdf`, and so on |
+| English, Classes 6 to 8 | [NCERT](https://ncert.nic.in/textbook.php), "Ganita Prakash" | `English medium - Class 06 - Mathematics Part 1.pdf`, and so on |
+
+NCERT has one PDF per chapter. Join them in order, for example
+`pymupdf join -o "English medium - Class 07 - Mathematics Part 1.pdf" gegp101.pdf gegp102.pdf ...`. Class 6 is one book there: put
+chapters 1 to 5 in Part 1 and 6 to 10 in Part 2, as in the Kannada edition. We use NCERT for these classes because the Karnataka
+English PDFs store most of their text as drawn shapes, which cannot be read without a second AI model.
 
 Then:
 
@@ -192,16 +203,16 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 
 | File | What it embeds | Needs new calls? |
 | --- | --- | --- |
-| `app.py` | the 1,797 problem texts | no, cached |
+| `app.py` | the 3,552 problem texts | no, cached |
 | `app.py`, "Type your own" | one typed question | yes, one per new question |
 | `evaluate.py` | the same texts; those of the first four books in three number modes | no, cached |
-| `topics.py` | the 1,797 problem texts | no, cached |
+| `topics.py` | the 3,552 problem texts | no, cached |
 | `own_words.py` | 44 questions in a student's own words, and the problem texts | no, cached |
 | `check_answers.py` | the 44 questions and the problem texts, to route the questions | no, cached |
 | `scale.py` | 192 problem texts, 20 questions and one book, to time them | yes, about 25; none to rewrite the report |
 | `sanity.py` | 24 of the pairs, in three number modes | no, cached |
 
-We made 106 calls in total, all successful, sending 3,343 texts; repeats sent only to measure speed are included. Every call is logged.
+We made 188 calls in total: 184 succeeded, sending 5,708 texts, and 4 timed out and were sent again; repeats sent only to measure speed are included. Every call is logged.
 The vectors are stored by a hash of the text, so `cache/` does not contain any textbook wording.
 
 New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...` in `.env` and start the app with
@@ -209,10 +220,10 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 
 ## Known limits
 
-- **Only Class 5 has English text.** There is no English book for Classes 6 to 10 in the collection, so the app
-  shows an English problem for 203 of the 250 Class 6 problems and for none from Classes 7 to 10, where it says there is no
-  English problem at this level yet. English editions of these books would fix this.
+- **Not every problem has its twin.** Of the 1,305 Kannada problems from Classes 6 to 10, 363 are shown with the same problem in English,
+  930 with a similar or related one, and 12 with "No English problem at this level yet".
 - Many entries from Classes 6 to 10 are discussion questions, worked examples or explanations and not word problems.
+- English questions made up mostly of symbols are left out, so a few real twins are missing.
 - A few entries carry a stray heading or sentence from the page around them.
 - Problems that need a picture are hidden unless the student asks for them.
 - The app's own labels are in English only.

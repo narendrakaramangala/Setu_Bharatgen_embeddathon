@@ -7,13 +7,37 @@
 | en→kn | numbers only (no model) | 175 | 1622 | 0.669 | 0.737 | 0.717 |
 | en→kn | character TF-IDF (no model) | 175 | 1622 | 0.189 | 0.337 | 0.288 |
 | en→kn | param2-embedding, raw | 175 | 1622 | 1.000 | 1.000 | 1.000 |
-| kn→en | numbers only (no model) | 175 | 175 | 0.749 | 0.817 | 0.817 |
-| kn→en | character TF-IDF (no model) | 175 | 175 | 0.600 | 0.783 | 0.709 |
-| kn→en | param2-embedding, raw | 175 | 175 | 0.994 | 1.000 | 0.997 |
+| kn→en | numbers only (no model) | 175 | 1930 | 0.657 | 0.726 | 0.707 |
+| kn→en | character TF-IDF (no model) | 175 | 1930 | 0.406 | 0.566 | 0.514 |
+| kn→en | param2-embedding, raw | 175 | 1930 | 0.994 | 1.000 | 0.997 |
 
 Misses by param2-embedding:
 
 - kn→en, raw: pair 10, right answer at rank 2
+
+## Matching the English-medium and Kannada-medium editions, all books
+
+| direction | method | queries | candidates | top-1 | top-3 | MRR |
+| --- | --- | --- | --- | --- | --- | --- |
+| en→kn | numbers only (no model) | 363 | 1622 | 0.653 | 0.755 | 0.726 |
+| en→kn | character TF-IDF (no model) | 363 | 1622 | 0.289 | 0.405 | 0.372 |
+| en→kn | param2-embedding, raw | 363 | 1622 | 0.994 | 1.000 | 0.997 |
+| kn→en | numbers only (no model) | 363 | 1930 | 0.628 | 0.741 | 0.708 |
+| kn→en | character TF-IDF (no model) | 363 | 1930 | 0.394 | 0.534 | 0.495 |
+| kn→en | param2-embedding, raw | 363 | 1930 | 0.983 | 0.997 | 0.991 |
+
+Misses by param2-embedding:
+
+- en→kn, raw: pair 179, right answer at rank 2
+- en→kn, raw: pair 397, right answer at rank 2
+- kn→en, raw: pair 184, right answer at rank 2
+- kn→en, raw: pair 196, right answer at rank 2
+- kn→en, raw: pair 197, right answer at rank 2
+- kn→en, raw: pair 245, right answer at rank 2
+- kn→en, raw: pair 254, right answer at rank 2
+- kn→en, raw: pair 397, right answer at rank 6
+
+These pairs were chosen because their numbers agree, so the numbers-only method has an advantage here.
 
 ## The three number modes, first four books
 
@@ -61,11 +85,11 @@ Labels are assigned by hand from the textbook chapters, not by the model. A prob
 
 | Test | Problems | Same topic | By chance | Same meta-class | By chance |
 | --- | --- | --- | --- | --- | --- |
-| Any problem → nearest of all problems | 1797 | 65% | 7% | 77% | 27% |
-| English → nearest Kannada | 175 | 52% | 5% | 71% | 28% |
-| Class 5 Kannada → nearest English | 317 | 56% | 17% | 72% | 40% |
-| Class 6 Kannada → nearest English (Class 5) | 203 | 29% | 6% | 66% | 28% |
-| Classes 6–10 Kannada → nearest English (Class 5) | 493 | 27% | 6% | 50% | 21% |
+| Any problem → nearest of all problems | 3552 | 82% | 7% | 88% | 26% |
+| English → nearest Kannada | 1930 | 75% | 7% | 85% | 26% |
+| Class 5 Kannada → nearest English | 317 | 38% | 3% | 60% | 26% |
+| Class 6 Kannada → nearest English | 250 | 90% | 8% | 94% | 26% |
+| Classes 6–10 Kannada → nearest English | 1305 | 80% | 8% | 88% | 26% |
 
 ## K-means clusters (k=4) against the meta-classes
 
@@ -73,14 +97,14 @@ K-means ran on the cached vectors and saw no labels. Purity is the share of prob
 
 | Measure | Seed 0 | Mean of 10 seeds | Range | Shuffled labels |
 | --- | --- | --- | --- | --- |
-| Purity | 0.525 | 0.524 | 0.523–0.525 | 0.363 |
-| ARI | 0.213 | 0.213 | 0.210–0.215 | 0.000 |
+| Purity | 0.548 | 0.547 | 0.546–0.548 | 0.326 |
+| ARI | 0.257 | 0.257 | 0.256–0.258 | 0.000 |
 
 Problems per cluster (seed 0):
 
 |  | Arithmetic | Algebra (patterns) | Geometry | Measurement and data | From Class 6 |
 | --- | --- | --- | --- | --- | --- |
-| Cluster 1 | 183 | 87 | 25 | 159 | 13% |
-| Cluster 2 | 17 | 16 | 285 | 80 | 18% |
-| Cluster 3 | 181 | 44 | 0 | 111 | 3% |
-| Cluster 4 | 272 | 294 | 19 | 24 | 18% |
+| Cluster 1 | 518 | 686 | 38 | 45 | 21% |
+| Cluster 2 | 28 | 32 | 646 | 165 | 24% |
+| Cluster 3 | 314 | 187 | 41 | 315 | 17% |
+| Cluster 4 | 298 | 102 | 0 | 137 | 6% |

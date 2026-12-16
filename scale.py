@@ -132,6 +132,14 @@ def by_book() -> str:
     return md_table(["Book", "Pages", "Problems found", "Problems embedded", "Skipped"], rows)
 
 
+def busy_spell() -> tuple[float, int] | None:
+    """(slowest full batch in seconds, timeouts) over all calls in the log: the API is not always this fast."""
+    if not gateway.LOG_FILE.exists():
+        return None
+    full = [r for r in map(json.loads, gateway.LOG_FILE.read_text().splitlines()) if r["batch_size"] == gateway.BATCH]
+    return max(r["latency_s"] for r in full if r["status"] == 200), sum(r["status"] != 200 for r in full)
+
+
 def report(m: dict) -> str:
     a, L = m["added"], m["latency"]
     rate = m["bulk_texts"] / m["bulk_seconds"]
@@ -142,10 +150,12 @@ def report(m: dict) -> str:
              md_table(["Measure", "Result"], [
                  ["Problems indexed", f"{m['problems']:,} from {m['books']} textbooks, Classes 5 to 10"],
                  ["Embedding throughput, batches of " + str(m["batch"]), f"{rate:.1f} texts/s ({m['bulk_texts']} texts in {m['bulk_seconds']:.1f} s)"],
-                 *([["The same, during the real indexing run", f"{run[0] * m['batch'] / run[1]:.1f} texts/s ({run[0] * m['batch']:,} texts, API time only)"]] if run else []),
+                 *([["The same, over the longest run of full batches", f"{run[0] * m['batch'] / run[1]:.1f} texts/s ({run[0] * m['batch']:,} texts, API time only)"]] if run else []),
                  ["Typed question, median", ms(L["total"]["median"])], ["Typed question, p95", ms(L["total"]["p95"])],
                  ["Index size on disk", f"{m['index_mb']:.1f} MB of vectors and {m['csv_mb']:.1f} MB of text"],
                  ["Adding one new book, PDF to searchable", f"{a['total']:.1f} s ({a['pages']} pages, {a['problems']} problems)"]]),
+             *([f"The API is not always this fast. In one busy spell on the evening of 16 December 2026, a batch of 64 took up to "
+                f"{m['busy'][0]:.0f} s and {m['busy'][1]} calls timed out. Finished batches are saved and failed ones are retried, so no work was lost."] if m.get("busy") else []),
              "## Problems by class", md_table(["Class", "Kannada", "English"], [[c, v.get("kn", 0), v.get("en", 0)] for c, v in m["by_class"].items()]),
              "## Each book", by_book(),
              "## Query latency", f"{N_QUERIES} typed questions, sent one at a time: one API call each, then a search of both languages. With {N_QUERIES} "
@@ -175,7 +185,7 @@ def report(m: dict) -> str:
 if __name__ == "__main__":
     saved = ROOT / "eval" / "scale.json"
     if gateway.api_allowed():
-        saved.write_text(json.dumps(measure() | {"full_run": full_run()}, indent=1))
+        saved.write_text(json.dumps(measure() | {"full_run": full_run(), "busy": busy_spell()}, indent=1))
     result = json.loads(saved.read_text())
     (ROOT / "scale.md").write_text(report(result))
     print((ROOT / "scale.md").read_text())

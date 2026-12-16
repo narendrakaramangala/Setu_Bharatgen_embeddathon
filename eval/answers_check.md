@@ -50,21 +50,21 @@ The rules were then corrected. They now answer 6 and get 6 right, but those prob
 
 ## Questions in a student's own words, routed by param2-embedding
 
-A question goes to a solver if at least 3 of its 5 nearest textbook problems share a topic. Of the 38 maths questions, 24 got the right case, 14 were left without a solver, and 0 went to the wrong one. Of the 6 other questions, 0 were sent to a solver. The rules read English and Kannada script, not romanised Kannada.
+A question goes to a solver if at least 3 of its 5 nearest textbook problems share a topic. Of the 38 maths questions, 23 got the right case, 14 were left without a solver, and 1 went to the wrong one. Of the 6 other questions, 1 were sent to a solver. The rules read English and Kannada script, not romanised Kannada.
 
 | Case | Problems | With an answer | Solver answered | Right | Answered when there is no answer |
 | --- | --- | --- | --- | --- | --- |
-| UNSOLVABLE | 25 | 13 | 0 (0%) | - | 0 of 12 |
-| ARITH_BASIC | 3 | 3 | 3 (100%) | 3 of 3 | 0 of 0 |
+| UNSOLVABLE | 24 | 13 | 0 (0%) | - | 0 of 11 |
+| ARITH_BASIC | 2 | 2 | 2 (100%) | 2 of 2 | 0 of 0 |
 | FRACTIONS | 1 | 1 | 1 (100%) | 1 of 1 | 0 of 0 |
 | FACTORS | 3 | 3 | 2 (67%) | 2 of 2 | 0 of 0 |
-| PATTERNS | 2 | 1 | 1 (100%) | 1 of 1 | 0 of 1 |
+| PATTERNS | 4 | 2 | 1 (50%) | 1 of 1 | 0 of 2 |
 | UNITS | 3 | 3 | 1 (33%) | 1 of 1 | 0 of 0 |
 | PERIM_AREA | 2 | 2 | 2 (100%) | 2 of 2 | 0 of 0 |
 | TIME | 1 | 1 | 0 (0%) | - | 0 of 0 |
 | ANGLES | 2 | 1 | 1 (100%) | 1 of 1 | 0 of 1 |
 | SHAPES | 2 | 2 | 2 (100%) | 2 of 2 | 0 of 0 |
-| **All** | 44 | 30 | 13 (43%) | 13 of 13 | 0 of 14 |
+| **All** | 44 | 30 | 12 (40%) | 12 of 12 | 0 of 14 |
 
 Wrong answers:
 

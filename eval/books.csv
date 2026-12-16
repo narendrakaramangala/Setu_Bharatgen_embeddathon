@@ -13,3 +13,13 @@ book,medium,class,part,pages,pages_with_text,unicode_share,skipped,problems
 "Class 9 Part 2, Kannada medium",kannada,9,2,112,112,0.9998684064015224,,49
 "Class 10 Part 1, Kannada medium",kannada,10,1,168,168,0.9987954709708504,,95
 "Class 10 Part 2, Kannada medium",kannada,10,2,136,136,0.9998016177173413,,93
+"Class 6 Part 1, English medium",english,6,1,179,179,,,242
+"Class 6 Part 2, English medium",english,6,2,213,213,,,171
+"Class 7 Part 1, English medium",english,7,1,313,313,,,309
+"Class 7 Part 2, English medium",english,7,2,198,191,,,233
+"Class 8 Part 1, English medium",english,8,1,247,247,,,276
+"Class 8 Part 2, English medium",english,8,2,176,174,,,184
+"Class 9 Part 1, English medium",english,9,1,120,120,,,45
+"Class 9 Part 2, English medium",english,9,2,112,112,,,72
+"Class 10 Part 1, English medium",english,10,1,152,152,,,108
+"Class 10 Part 2, English medium",english,10,2,128,128,,,115

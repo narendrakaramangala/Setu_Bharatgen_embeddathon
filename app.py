@@ -45,7 +45,8 @@ def filter_words(df: pd.DataFrame, words: str) -> pd.DataFrame:
 
 
 def source(r) -> str:
-    book = "bilingual book" if r["book"] == "bilingual" else f"{r['book'].title()}-medium book"
+    book = ("bilingual book" if r["book"] == "bilingual" else "NCERT English book" if r["book"] == "english" and r["class"] <= 8
+            else f"{r['book'].title()}-medium book")
     return f"Class {r['class']} maths, {book}, Part {r['part']}, PDF page {r['pdf_page']}"
 
 

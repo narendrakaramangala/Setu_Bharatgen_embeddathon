@@ -51,12 +51,12 @@ def analyse(df: pd.DataFrame, vecs: np.ndarray, label: str = "topic"):
     sim, labels = vecs @ vecs.T, df[label].to_numpy()
     pairs = df["pair_id"].fillna(-1).astype(int).to_numpy()
     en, kn, c5, c6 = df["lang"] == "en", df["lang"] == "kn", df["class"] == 5, df["class"] == 6
-    shared = df["topic"].isin(set(df.loc[c5 & en, "topic"]))  # topics that exist in the Class 5 English problems
-    older = df["class"] > 5
+    shared = df["topic"].isin(set(df.loc[en, "topic"]))  # topics that exist in the English problems
+    older = kn & (df["class"] > 5)
     tests = [("Any problem → nearest of all problems", en | kn, en | kn),
              ("English → nearest Kannada", en, kn), ("Class 5 Kannada → nearest English", kn & c5, en),
-             ("Class 6 Kannada → nearest English (Class 5)", c6 & shared, en),
-             ("Classes 6–10 Kannada → nearest English (Class 5)", older & shared, en)]
+             ("Class 6 Kannada → nearest English", kn & c6 & shared, en),
+             ("Classes 6–10 Kannada → nearest English", older & shared, en)]
     rows, hits = [], None
     for name, q, c in tests:
         score, chance, hits = nearest_topic(sim, q, c, labels, pairs)
@@ -86,12 +86,12 @@ def main():
         d = df[df["topic"] == t]
         chapters = "; ".join(f"{c} (Class {k})" for k, c in d[["class", "chapter"]].drop_duplicates().itertuples(index=False))
         cats.append([t, meta[t], int((d["lang"] == "en").sum()), *(int(((d["class"] == k) & (d["lang"] == "kn")).sum()) for k in range(5, 11)), chapters])
-    cat_head = ["Topic", "Meta-class", "English (Class 5)", *(f"Kannada, Class {k}" for k in range(5, 11)), "Chapters"]
+    cat_head = ["Topic", "Meta-class", "English", *(f"Kannada, Class {k}" for k in range(5, 11)), "Chapters"]
     pct = lambda v: f"{v:.0%}"
     test_rows = [[a, b, pct(c), pct(d)] for a, b, c, d in tests.itertuples(index=False, name=None)]
     test_head = ["Test", "Problems", "Nearest has the same topic", "By chance"]
     six = [[t, int(n), pct(m)] for t, (n, m) in by_topic.sort_values("mean", ascending=False).iterrows()]
-    six_head = ["Topic", "Classes 6–10 problems", "Nearest English (Class 5) problem has the same topic"]
+    six_head = ["Topic", "Kannada problems, Classes 6–10", "Nearest English problem has the same topic"]
     (ROOT / "eval").mkdir(exist_ok=True)
     (ROOT / "eval" / "topics.md").write_text("\n\n".join([
         "# Topics", "A topic is the textbook chapter a problem is printed in, grouped across the classes. "

@@ -21,6 +21,7 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 5. **Secrets:** never print, echo, log or commit `PARAM_API_KEY`. `.env` is git-ignored.
 6. **Data:** never invent or machine-translate Kannada text. KTBS PDFs are linked, not
    redistributed (`data/raw/` and `*.pdf` are git-ignored).
+   English-medium PDFs are in `English medium textbooks - Classes 6 to 10/` (Classes 6 to 8 from NCERT, 9 and 10 from KTBS).
    The textbook PDFs live in the project root and its subfolders
    (`Kannada medium textbooks - Classes 5 to 10-*/...`). Read them **in place**; never move,
    rename or modify them.

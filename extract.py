@@ -16,13 +16,14 @@ from pathlib import Path
 import pandas as pd
 import pymupdf
 
-from books import Book, chapter, find_books
+from books import CHAPTER_OFFSET, Book, chapter, find_books
 from nudi import to_unicode
 
 ROOT = Path(__file__).resolve().parent
 NO_IMAGES = pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES  # decoding pictures is most of the parsing time
 MARKER = re.compile(r"^\s*(\d{1,2}\s*[.)]|\(\s*(?:\d{1,2}|[a-zA-Z]|[ivx]+)\s*\)|[a-hA-H]\s*[.)])\s+")
 ASKS = re.compile(r"\?|ಕಂಡುಹಿಡಿಯಿರಿ|ಕಂಡು ಹಿಡಿಯಿರಿ|ಲೆಕ್ಕ ?ಹಾಕಿ|\b(?:Find|Calculate)\b")
+ASKS_EN = re.compile(r"\?|\b(?:find|calculate)\b", re.I)  # English-medium books often ask mid-sentence: "..., find the LCM"
 NUMBER = re.compile(r"\d+(?:,\d+)*(?:\.\d+)?")
 MIN_UNICODE = 0.7  # a book is skipped if less of its Kannada than this becomes Unicode
 KN, EN = re.compile(r"[ಀ-೿]"), re.compile(r"[A-Za-z]")
@@ -42,30 +43,34 @@ HEADING_SIZE = 13.6  # points; body text is 11 to 13
 
 
 def heading(row: dict) -> tuple[str, str] | None:
-    """What a row tells us about where we are in the book: ("section" | "exercise" | "example" | "set", number)."""
+    """What a row tells us about where we are in the book: ("section" | "small section" | "exercise" |
+    "example" | "set", number). A small section is in body-size type, so it may just be a measurement."""
     t, big = row["text"], row["size"] >= HEADING_SIZE
     if m := EXERCISE.fullmatch(t):
         return "exercise", m[1].upper() + m[2]
     if m := EXAMPLE.match(t):
         return "example", m[1]
-    if big and SET.fullmatch(t):
+    if SET.fullmatch(t) and (big or row["lang"] == "en"):
         return "set", ""
-    if big and len(t) < 90 and (m := SECTION.match(t)):
-        return "section", f"{m[1]}.{m[2]}"
+    if len(t) < 90 and (m := SECTION.match(t)):
+        return "section" if big else "small section", f"{m[1]}.{m[2]}"
     return None
 
 
-def number_questions(blocks: list[dict]) -> None:
+def number_questions(blocks: list[dict], offset: int = 0) -> None:
     """Give each block its "ref", the same in both editions: "ex 1.2/q3", "1.5/set 2/q4(a)" or "1/example 3". None if unknown.
     Only headings and question numbers are read, never the wording, and no model is used."""
     chap, sec, sets, box, q = 0, 0, 0, None, None
 
     def move(kind, n):
         nonlocal chap, sec, sets, box, q
-        if kind == "section":
+        if "section" in kind:
             c, s = map(int, n.split("."))
-            if not (c == chap and s > sec or (chap == 0 or 0 < c - chap <= 2) and s <= 3):
-                return  # a measurement in large type, not the next section
+            c += offset
+            follows = ((c, s) == (chap, sec + 1) or s == 1 and (c == chap + 1 or chap == 0 < c) if kind == "small section" else
+                       c == chap and s > sec or (chap == 0 or 0 < c - chap <= 2) and s <= 3)
+            if not follows:
+                return  # a measurement, not the next section
             chap, sec, sets, box = c, s, 0, None
         elif kind == "exercise":
             box = f"ex {n}"
@@ -109,7 +114,7 @@ def pair_editions(df: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
     nxt, bad = int(df["pair_id"].max()) + 1 if df["pair_id"].notna().any() else 1, []
     for k in sides["english"].index.intersection(sides["kannada"].index):
         e, n = sides["english"][k], sides["kannada"][k]
-        if numbers(df.at[e, "text"]) == numbers(df.at[n, "text"]):
+        if set(numbers(df.at[e, "text"])) == set(numbers(df.at[n, "text"])):  # one edition may repeat a number
             df.loc[[e, n], "pair_id"] = nxt
             nxt += 1
         else:
@@ -212,17 +217,17 @@ def page_blocks(page) -> list[dict]:
     for b in blocks:
         b["text"] = MARKER.sub("", b["text"] + " ").strip()
     # line art is slow to read, so look only on pages with a possible problem
-    if any(not b["broken"] and is_problem(b["text"]) for b in blocks):
+    if any(not b["broken"] and is_problem(b["text"], ASKS_EN if b["lang"] == "en" else ASKS) for b in blocks):
         for x, top, bottom in drawn_maths(page):
             for b in blocks:
                 b["broken"] |= any(x0 - 8 <= x <= x1 + 2 and top < base and bottom > base - 8 for x0, x1, base in b["rows"])
     return [b for b in blocks if b["text"]]
 
 
-def is_problem(text: str) -> bool:
+def is_problem(text: str, asks: re.Pattern = ASKS) -> bool:
     """A word problem: has a number, asks something, and is mostly words."""
     letters = len(KN.findall(text)) + len(EN.findall(text))
-    return (bool(numbers(text)) and bool(ASKS.search(text)) and 45 <= len(text) <= 700
+    return (bool(numbers(text)) and bool(asks.search(text)) and 45 <= len(text) <= 700
             and letters > 0.55 * len(text.replace(" ", "")) and "___" not in text and "□" not in text)
 
 
@@ -260,7 +265,7 @@ def extract_book(book: Book, doc, first_pair: int = 1) -> tuple[list[dict], list
     for n, page in enumerate(doc, start=1):
         if chapter(*book.key, n):
             blocks += [b | {"page": n} for b in page_blocks(page)]
-    number_questions(blocks)
+    number_questions(blocks, CHAPTER_OFFSET.get(book.key, 0))
 
     def add(b, pair_id=None):
         rows.append({"lang": b["lang"], "class": book.cls, "book": book.medium, "part": book.part, "pdf_page": b["page"],
@@ -268,7 +273,8 @@ def extract_book(book: Book, doc, first_pair: int = 1) -> tuple[list[dict], list
 
     if book.medium != "bilingual":
         for b in blocks:
-            if b["lang"] == ("kn" if book.medium == "kannada" else "en") and not b["broken"] and is_problem(b["text"]):
+            if b["lang"] == ("kn" if book.medium == "kannada" else "en") and not b["broken"] and is_problem(
+                    b["text"], ASKS_EN if book.medium == "english" else ASKS):
                 add(b)
         return rows, bad
     for e, k in zip(blocks, blocks[1:]):

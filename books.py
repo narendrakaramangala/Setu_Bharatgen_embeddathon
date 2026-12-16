@@ -133,6 +133,20 @@ CHAPTERS = {
                           (129, "Answers", SKIP)],
 }
 
+# The English editions have the same chapters in the same order, so they take their names and topics from the Kannada list.
+# Only the first pages differ. Classes 6 to 8 are NCERT's "Ganita Prakash", one PDF per chapter joined into parts.
+ENGLISH_STARTS = {
+    (6, 1): [1, 18, 71, 103, 147], (6, 2): [1, 30, 80, 118, 158],
+    (7, 1): [1, 39, 79, 134, 175, 209, 241, 275], (7, 2): [1, 24, 47, 67, 97, 136, 164],
+    (8, 1): [1, 23, 61, 107, 146, 183, 218], (8, 2): [1, 33, 55, 70, 103, 135, 148],
+    (9, 1): [11, 35, 53, 65, 70, 79, 93, 113], (9, 2): [5, 26, 38, 53, 59, 73, 89, 107],
+    (10, 1): [13, 22, 36, 50, 60, 84, 110, 124, 145], (10, 2): [5, 25, 36, 46, 53, 63, 94, 110, 121],
+}
+CHAPTERS |= {("english", *k): [(page, *c[1:]) for page, c in zip(pages, CHAPTERS[("kannada", *k)])]
+             for k, pages in ENGLISH_STARTS.items()}
+# NCERT numbers the chapters of Class 8 Part 2 from 1; the Kannada edition goes on from Part 1.
+CHAPTER_OFFSET = {("english", 8, 2): 7}
+
 
 def chapter(medium: str, cls: int, part: int, page: int) -> tuple[str, str] | None:
     """(chapter, topic) for a PDF page, or None for pages that hold no problems: front matter, answers, cut-outs."""
