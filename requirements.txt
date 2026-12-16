@@ -1,0 +1,9 @@
+numpy
+pandas
+scikit-learn
+faiss-cpu
+pymupdf
+streamlit
+python-dotenv
+requests
+pytest
