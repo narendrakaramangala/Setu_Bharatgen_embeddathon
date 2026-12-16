@@ -55,7 +55,7 @@ def test_shape_norm_batching_and_cache(fake):
 
 
 def test_retries_then_succeeds(fake, monkeypatch):
-    seq = [FakeResp(429), requests.Timeout(), FakeResp(503), FakeResp(200, 1)]
+    seq = [FakeResp(429), requests.Timeout(), FakeResp(200, 1)]
 
     def post(url, headers, json, timeout):
         r = seq.pop(0)
@@ -66,17 +66,30 @@ def test_retries_then_succeeds(fake, monkeypatch):
     monkeypatch.setattr(embed.requests, "post", post)
     assert embed.embed(["x"]).shape == (1, 2048)
     statuses = [json.loads(l)["status"] for l in (fake[1] / "logs" / "calls.jsonl").read_text().splitlines()]
-    assert statuses == [429, "Timeout", 503, 200]
+    assert statuses == [429, "Timeout", 200]
 
 
-def test_gives_up_after_6_and_no_retry_on_4xx(fake, monkeypatch):
+def test_gives_up_after_3_and_no_retry_on_4xx(fake, monkeypatch):
     n = []
     monkeypatch.setattr(embed.requests, "post", lambda *a, **k: n.append(1) or FakeResp(500))
     with pytest.raises(RuntimeError):
         embed.embed(["y"])
-    assert len(n) == 6
+    assert len(n) == 3
     n.clear()
     monkeypatch.setattr(embed.requests, "post", lambda *a, **k: n.append(1) or FakeResp(401))
     with pytest.raises(RuntimeError):
         embed.embed(["z"])
     assert len(n) == 1
+
+
+def test_budget_refuses_before_sending_and_cache_still_works(fake, monkeypatch):
+    calls, _ = fake
+    monkeypatch.setattr(embed, "CALL_BUDGET", 2)
+    embed.embed(["a"])
+    with pytest.raises(RuntimeError, match="only 1 are left"):
+        embed.embed([f"t{i}" for i in range(33)])  # needs 2 calls
+    assert calls == [1]
+    embed.embed(["b"])
+    with pytest.raises(RuntimeError):
+        embed.embed(["c"])
+    assert calls == [1, 1] and embed.embed(["a", "b"]).shape == (2, 2048)

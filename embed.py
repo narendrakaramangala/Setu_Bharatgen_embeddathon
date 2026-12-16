@@ -1,6 +1,8 @@
 """The ONLY gateway to the model. Every call to param2-embedding goes through embed().
 
-- Batches of 32, retries on 429/5xx/timeouts (exponential backoff with jitter, at most 6 tries).
+- Batches of 32, retries on 429/5xx/timeouts (exponential backoff with jitter, at most 3 tries).
+- Hard budget of CALL_BUDGET requests in total, retries included, counted from the log. A job that does not fit
+  in what is left is refused before anything is sent.
 - Persistent disk cache keyed by the sha256 of the exact input string (cache/vectors.npy + cache/keys.json),
   so a text is never sent twice and everything already embedded works offline.
 - Every API call is logged to logs/api_calls.jsonl (time, batch size, latency, status). The key is never logged.
@@ -21,7 +23,8 @@ URL = "https://api-3cf4b59f.bharatgen.com/v1/embeddings"
 MODEL = "param2-embedding"
 DIM = 2048
 BATCH = 32
-MAX_TRIES = 6
+MAX_TRIES = 3
+CALL_BUDGET = 100
 TIMEOUT = 60
 CACHE_DIR = ROOT / "cache"
 LOG_FILE = ROOT / "logs" / "api_calls.jsonl"
@@ -79,6 +82,11 @@ def _log(batch_size, latency, status, attempt):
         f.write(json.dumps(rec) + "\n")
 
 
+def calls_left() -> int:
+    used = len(LOG_FILE.read_text().splitlines()) if LOG_FILE.exists() else 0
+    return max(0, CALL_BUDGET - used)
+
+
 def _call_api(batch: list[str]) -> np.ndarray:
     load_dotenv(ROOT / ".env")
     key = os.environ.get("PARAM_API_KEY", "").strip().strip('"').strip("'")
@@ -86,6 +94,8 @@ def _call_api(batch: list[str]) -> np.ndarray:
         raise RuntimeError("PARAM_API_KEY missing in .env, and these texts are not cached.")
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     for attempt in range(1, MAX_TRIES + 1):
+        if calls_left() == 0:
+            raise RuntimeError(f"API call budget of {CALL_BUDGET} is used up.")
         t0 = time.time()
         try:
             r = requests.post(URL, headers=headers, json={"model": MODEL, "input": batch}, timeout=TIMEOUT)
@@ -108,6 +118,9 @@ def embed(texts: list[str]) -> np.ndarray:
     """Return an (n, 2048) float32, L2-normalised array for texts. Uncached texts go to param2-embedding."""
     c = _load_cache()
     missing = list(dict.fromkeys(t for t in texts if _key(t) not in c["index"]))
+    need = -(-len(missing) // BATCH)
+    if need > calls_left():
+        raise RuntimeError(f"{len(missing)} uncached texts need {need} API calls, but only {calls_left()} are left.")
     for i in range(0, len(missing), BATCH):
         batch = missing[i:i + BATCH]
         vecs = _normalise(_call_api(batch))

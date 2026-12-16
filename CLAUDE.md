@@ -16,6 +16,8 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
    python-dotenv, requests, pytest.
 3. **The product never generates text.** It only retrieves and shows existing text.
 4. **Every model call goes through `embed()` in `embed.py`**, so the README can list every call.
+   **Budget: 100 API calls in total**, retries included; `embed.py` enforces it from `logs/api_calls.jsonl`, so
+   never delete that log. Embed only what is needed, in `raw` mode, in one batched `embed()` call.
 5. **Secrets:** never print, echo, log or commit `PARAM_API_KEY`. `.env` is git-ignored.
 6. **Data:** never invent or machine-translate Kannada text. KTBS PDFs are linked, not
    redistributed (`data/raw/` and `*.pdf` are git-ignored).
