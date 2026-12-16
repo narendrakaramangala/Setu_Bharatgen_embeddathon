@@ -29,8 +29,13 @@ With the numbers hidden, the model still finds the right problem about 95% of th
 and not just digits. Most of the misses in that mode are near-identical problems that differ only in their numbers.
 
 **What this does not show.** Each query is the publisher's own version of a problem in the collection, and both come
-from the same books. We have not measured questions that students type in their own words, and there is no ground
-truth for Class 6. Only 175 pairs were tested.
+from the same books. We have not measured questions that students type in their own words. Class 6 has no printed
+translations to check against, only the topic check below. Only 175 pairs were tested.
+
+**Topics.** [eval/topics.md](eval/topics.md) groups the problems into 13 topics by textbook chapter and checks whether
+each problem's nearest neighbour, leaving out its own translation, is on the same topic: 70% are, against 11% by
+chance. For Class 6 problems matched to Class 5 English it is 29%, against 6% by chance, mostly because the Class 5
+collection has few or no problems on several Class 6 topics. Open `eval/topic_map.html` in a browser for a t-SNE map.
 
 ## How it works
 
@@ -70,6 +75,7 @@ Then:
 .venv/bin/python extract.py          # writes data/problems.csv
 .venv/bin/streamlit run app.py       # the app
 .venv/bin/python evaluate.py         # the results above
+.venv/bin/python topics.py           # topic scores and the t-SNE map
 .venv/bin/python -m pytest -q        # tests
 ```
 
@@ -86,6 +92,7 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 | `app.py` | the 600 problem texts | no, cached |
 | `app.py`, "Type your own" | one typed question | yes, one per new question |
 | `evaluate.py` | the same texts, in three number modes | no, cached |
+| `topics.py` | the 600 problem texts | no, cached |
 | `sanity.py` | 24 of the pairs, in three number modes | no, cached |
 
 We made 61 calls in total, all successful, embedding 1,797 texts. The vectors are stored by a hash of the text, so
@@ -114,3 +121,4 @@ tested against the live API.
 | `extract.py` | problems and pairs from the PDFs |
 | `app.py` | the student app |
 | `evaluate.py`, `sanity.py` | the full evaluation and the first small check |
+| `topics.py`, `topic_map_template.html` | topic categories, topic scores and the t-SNE map |
