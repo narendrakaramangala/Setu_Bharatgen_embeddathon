@@ -1,8 +1,8 @@
 """Topic categories and a t-SNE map of the param2-embedding vectors. Uses cached vectors only: no API calls.
 
 A problem's topic comes from the textbook chapter it is printed in, not from the model, so the topics can be used to
-check the model. Chapters of both classes are grouped into shared topics by hand in CHAPTERS, and topics into four
-meta-classes by hand in data/meta_classes.csv.
+check the model. Chapters are grouped into shared topics by hand in books.py, and topics into four meta-classes by hand
+in data/meta_classes.csv.
 Writes eval/topics.md (category list and scores) and eval/topic_map.html (the map). Neither contains textbook problems.
 """
 import json
@@ -11,48 +11,24 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from books import CHAPTERS, SKIP, UNSORTED, chapter
 from embed import embed
 
 ROOT = Path(__file__).resolve().parent
 META_CLASSES = ["Arithmetic", "Algebra (patterns)", "Geometry", "Measurement and data"]
-# (class, part): [(first PDF page, chapter, topic)]. Class 5 names are the book's; Class 6 names are in English here.
-CHAPTERS = {
-    (5, 1): [(15, "We the Travellers I", "Numbers and patterns"), (39, "Fractions", "Fractions"),
-             (60, "Angles as Turns", "Angles and constructions"),
-             (75, "We the Travellers II", "Adding and subtracting"), (99, "Far and Near", "Length, weight, capacity"),
-             (117, "The Dairy Farm", "Multiplying and dividing"), (149, "Shapes and Patterns", "Shapes and symmetry")],
-    (5, 2): [(3, "Weight and Capacity", "Length, weight, capacity"), (25, "Coconut Farm", "Multiplying and dividing"),
-             (50, "Symmetrical Designs", "Shapes and symmetry"), (60, "Grandmother's Quilt", "Perimeter and area"),
-             (78, "Racing Seconds", "Time"), (90, "Animal Jumps", "Factors, multiples, primes"),
-             (100, "Maps and Locations", "Maps"), (112, "Data Through Pictures", "Data")],
-    (6, 1): [(17, "Patterns in Mathematics", "Numbers and patterns"), (27, "Lines and Angles", "Angles and constructions"),
-             (69, "Number Play", "Numbers and patterns"), (88, "Data Handling and Presentation", "Data"),
-             (119, "Prime Time", "Factors, multiples, primes")],
-    (6, 2): [(5, "Perimeter and Area", "Perimeter and area"), (26, "Fractions", "Fractions"),
-             (60, "Playing with Constructions", "Angles and constructions"), (89, "Symmetry", "Shapes and symmetry"),
-             (113, "The Other Side of Zero", "Negative numbers")],
-}
-
-
-def chapter(cls: int, part: int, page: int) -> tuple[str, str]:
-    """(chapter, topic) for a PDF page."""
-    found = [c for c in CHAPTERS[(cls, part)] if c[0] <= page]
-    if not found:
-        raise ValueError(f"page {page} of Class {cls} Part {part} is before the first chapter")
-    return found[-1][1], found[-1][2]
 
 
 def load_meta() -> dict[str, str]:
     meta = pd.read_csv(ROOT / "data" / "meta_classes.csv").set_index("topic")["meta_class"].to_dict()
-    topics = {t for chapters in CHAPTERS.values() for _, _, t in chapters}
+    topics = {t for chapters in CHAPTERS.values() for _, _, t in chapters} - {SKIP}
     if set(meta) != topics or not set(meta.values()) <= set(META_CLASSES):
         raise ValueError("data/meta_classes.csv must give every topic exactly one of: " + ", ".join(META_CLASSES))
-    return meta
+    return meta | {UNSORTED: UNSORTED}
 
 
 def with_topics(df: pd.DataFrame) -> pd.DataFrame:
     """Add the hand-assigned chapter, topic and meta_class columns."""
-    found = [chapter(*k) for k in zip(df["class"], df["part"], df["pdf_page"])]
+    found = [chapter(*k) for k in zip(df["book"], df["class"], df["part"], df["pdf_page"])]
     df = df.assign(chapter=[c for c, _ in found], topic=[t for _, t in found])
     return df.assign(meta_class=df["topic"].map(load_meta()))
 
@@ -76,15 +52,17 @@ def analyse(df: pd.DataFrame, vecs: np.ndarray, label: str = "topic"):
     pairs = df["pair_id"].fillna(-1).astype(int).to_numpy()
     en, kn, c5, c6 = df["lang"] == "en", df["lang"] == "kn", df["class"] == 5, df["class"] == 6
     shared = df["topic"].isin(set(df.loc[c5 & en, "topic"]))  # topics that exist in the Class 5 English problems
+    older = df["class"] > 5
     tests = [("Any problem → nearest of all problems", en | kn, en | kn),
              ("English → nearest Kannada", en, kn), ("Class 5 Kannada → nearest English", kn & c5, en),
-             ("Class 6 Kannada → nearest Class 5 English (different book)", c6 & shared, en)]
-    rows, hits6 = [], None
+             ("Class 6 Kannada → nearest English (Class 5)", c6 & shared, en),
+             ("Classes 6–10 Kannada → nearest English (Class 5)", older & shared, en)]
+    rows, hits = [], None
     for name, q, c in tests:
-        score, chance, hits6 = nearest_topic(sim, q, c, labels, pairs)
+        score, chance, hits = nearest_topic(sim, q, c, labels, pairs)
         rows.append({"test": name, "problems": int(q.sum()), f"same {label}": score, "by chance": chance})
-    q6 = df[c6 & shared].assign(hit=hits6)
-    return pd.DataFrame(rows), q6.groupby("topic")["hit"].agg(["size", "mean"])
+    up = df[older & shared].assign(hit=hits)
+    return pd.DataFrame(rows), up.groupby("topic")["hit"].agg(["size", "mean"])
 
 
 def md_table(header: list[str], rows) -> str:
@@ -107,20 +85,20 @@ def main():
     for t in order:
         d = df[df["topic"] == t]
         chapters = "; ".join(f"{c} (Class {k})" for k, c in d[["class", "chapter"]].drop_duplicates().itertuples(index=False))
-        cats.append([t, meta[t], int(((d["class"] == 5) & (d["lang"] == "en")).sum()), int((d["class"] == 6).sum()), chapters])
-    cat_head = ["Topic", "Meta-class", "Class 5 pairs", "Class 6 problems (Kannada)", "Chapters"]
+        cats.append([t, meta[t], int((d["lang"] == "en").sum()), *(int(((d["class"] == k) & (d["lang"] == "kn")).sum()) for k in range(5, 11)), chapters])
+    cat_head = ["Topic", "Meta-class", "English (Class 5)", *(f"Kannada, Class {k}" for k in range(5, 11)), "Chapters"]
     pct = lambda v: f"{v:.0%}"
     test_rows = [[a, b, pct(c), pct(d)] for a, b, c, d in tests.itertuples(index=False, name=None)]
     test_head = ["Test", "Problems", "Nearest has the same topic", "By chance"]
     six = [[t, int(n), pct(m)] for t, (n, m) in by_topic.sort_values("mean", ascending=False).iterrows()]
-    six_head = ["Topic", "Class 6 problems", "Nearest Class 5 English problem has the same topic"]
+    six_head = ["Topic", "Classes 6–10 problems", "Nearest English (Class 5) problem has the same topic"]
     (ROOT / "eval").mkdir(exist_ok=True)
     (ROOT / "eval" / "topics.md").write_text("\n\n".join([
-        "# Topics", "A topic is the textbook chapter a problem is printed in, grouped across the two classes. "
+        "# Topics", "A topic is the textbook chapter a problem is printed in, grouped across the classes. "
         "Topics are grouped into four meta-classes. Both are assigned by hand from the chapters, not by the model.", md_table(cat_head, cats),
         "## Do the embeddings group by topic?", "For each problem we look at its nearest neighbour by cosine similarity. "
         "Its own printed translation does not count.", md_table(test_head, test_rows),
-        "## Class 6 problems, by topic", md_table(six_head, six),
+        "## Classes 6 to 10, by topic", "Only topics that also exist in the English problems are listed.", md_table(six_head, six),
         f"t-SNE settings: cosine distance, perplexity 30, seed 0. Trustworthiness (10 neighbours): {trust:.2f}."]) + "\n")
 
     span = xy.max(0) - xy.min(0)

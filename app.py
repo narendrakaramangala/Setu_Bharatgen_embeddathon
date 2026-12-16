@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from embed import api_allowed, calls_left, embed
+from embed import api_allowed, embed
 from topics import with_topics
 
 DATA = Path(__file__).resolve().parent / "data" / "problems.csv"
@@ -96,13 +96,22 @@ def show_practice(more: pd.DataFrame, df: pd.DataFrame, lang: str, title: str = 
                 card(twin.iloc[0], NAMES[OTHER[lang]])
 
 
-def show_typed(hits: pd.DataFrame, df: pd.DataFrame, lang: str):
-    """Up to three matches for a typed question, or a plain message if nothing is similar enough."""
-    close = hits[hits["score"] >= SAME_TOPIC_MIN].head(3)
-    if close.empty:
+def show_typed(query: np.ndarray, df: pd.DataFrame, vecs: np.ndarray, target: str, figures: bool = False):
+    """Up to three matches for a typed question in the other language, then three in the student's own language.
+    Both searches cover every class. Only Class 5 has English problems, so an older student's closest problem is
+    often a Kannada one."""
+    close = {}
+    for lang in (target, OTHER[target]):
+        hits = rank(query, df, vecs, lang, figures)
+        close[lang] = hits[hits["score"] >= SAME_TOPIC_MIN].head(3)
+    if all(c.empty for c in close.values()):
         st.warning("We couldn't find a close problem in our books. Try adding more detail, or choose a problem from the book.")
         return
-    show_practice(close, df, lang, "The closest problems")
+    for lang, c in close.items():
+        if len(c):
+            show_practice(c, df, lang, "The closest problems")
+        else:
+            st.info(f"We couldn't find a close problem in {NAMES[lang]}.")
     st.info("These are similar problems, not translations of yours. The story and numbers can be different.")
 
 
@@ -125,11 +134,13 @@ def main():
     with st.sidebar:
         lang = st.radio("I want to start in", ["kn", "en"], format_func=NAMES.get)
         classes = sorted(df.loc[df["lang"] == lang, "class"].unique())
-        cls = st.radio("Class", classes, format_func=lambda c: f"Class {c}", key=f"class_{lang}")
+        cls = st.selectbox("Class", classes, format_func=lambda c: f"Class {c}", key=f"class_{lang}")
         figures = st.checkbox("Include problems that need a picture")
-        if cls == 6:
-            st.caption("Class 6 problems are only available in Kannada, so you will see a similar or related "
+        if cls > 5:
+            st.caption(f"Class {cls} problems are only available in Kannada, so you will see a similar or related "
                        "English problem from Class 5.")
+        elif lang == "en":
+            st.caption("Our books have English problems for Class 5 only. Start in Kannada to see Classes 5 to 10.")
 
     target = OTHER[lang]
     browse, ask = st.tabs(["Choose a problem", "Type your own"])
@@ -151,7 +162,7 @@ def main():
                 more = show_matches(hits, target, row)
             show_practice(more, df, target)
     with ask:
-        ready = api_allowed() and calls_left() > 0
+        ready = api_allowed()
         if not ready:
             st.info("Typing your own problem is switched off for now. Please choose a problem from the book instead.")
         with st.form("ask"):
@@ -163,7 +174,7 @@ def main():
             except RuntimeError:
                 st.error("The search did not work. Please try again later, or choose a problem from the book.")
             else:
-                show_typed(rank(query, df, vecs, target, figures), df, target)
+                show_typed(query, df, vecs, target, figures)
 
 
 if __name__ == "__main__":

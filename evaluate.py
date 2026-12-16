@@ -1,8 +1,10 @@
 """STEP 6: how well does param2-embedding find a problem in the other language?
 
 Ground truth: the English-Kannada pairs printed in the bilingual Class 5 books.
-  en->kn: each English problem against every Kannada problem (Class 5 and Class 6)
+  en->kn: each English problem against every Kannada problem, Classes 5 to 10
   kn->en: each Kannada problem that has a twin against every English problem
+The three number modes are compared on the first four books only (the bilingual Class 5 and the Class 6 ones), because
+only the unchanged text of the other books is embedded.
 Two baselines use no model: shared numbers, and TF-IDF over characters.
 It also checks the embeddings against the hand-assigned meta-classes: nearest neighbours, and k-means clusters made
 without seeing any labels. Results go to eval/results.md.
@@ -47,9 +49,9 @@ def model(mode: str):
     return sim
 
 
-def evaluate(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+def evaluate(df: pd.DataFrame, modes=MODES) -> tuple[pd.DataFrame, list[str]]:
     methods = {"numbers only (no model)": number_overlap, "character TF-IDF (no model)": char_tfidf}
-    methods |= {f"param2-embedding, {m}": model(m) for m in MODES}
+    methods |= {f"param2-embedding, {m}": model(m) for m in modes}
     rows, misses = [], []
     for src, dst in (("en", "kn"), ("kn", "en")):
         q = df[(df["lang"] == src) & df["pair_id"].notna()]
@@ -101,19 +103,22 @@ def meta_report(df: pd.DataFrame, vecs: np.ndarray) -> str:
         md_table(["Test", "Problems", "Same topic", "By chance", "Same meta-class", "By chance"], rows)])
 
 
-def report(table: pd.DataFrame, misses: list[str]) -> str:
-    out = ["# Evaluation: finding the same problem in the other language", "",
+def report(title: str, table: pd.DataFrame, misses: list[str]) -> str:
+    out = [title, "",
            "| " + " | ".join(table.columns) + " |", "|" + " --- |" * len(table.columns)]
     for row in table.itertuples(index=False):
         out.append("| " + " | ".join(f"{v:.3f}" if isinstance(v, float) else str(v) for v in row) + " |")
-    out += ["", "## Misses by param2-embedding", ""] + [f"- {m}" for m in misses] + [""]
+    out += ["", "Misses by param2-embedding:", ""] + [f"- {m}" for m in misses] + [""]
     return "\n".join(out)
 
 
 if __name__ == "__main__":
     problems = with_topics(pd.read_csv(ROOT / "data" / "problems.csv", dtype={"pair_id": "Int64"}))
     vectors = embed(problems["text"].tolist())
-    text = "\n".join([report(*evaluate(problems)), meta_report(problems, vectors), "", cluster_report(problems, vectors), ""])
+    first = problems[(problems["book"] == "bilingual") | (problems["class"] == 6)]
+    text = "\n".join(["# Evaluation", "",
+                      report("## Finding the same problem in the other language, all books", *evaluate(problems, ("raw",))),
+                      report("## The three number modes, first four books", *evaluate(first)), meta_report(problems, vectors), "", cluster_report(problems, vectors), ""])
     (ROOT / "eval").mkdir(exist_ok=True)
     (ROOT / "eval" / "results.md").write_text(text)
     print(text)

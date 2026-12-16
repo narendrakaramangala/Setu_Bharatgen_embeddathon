@@ -1,6 +1,6 @@
 """Check solver.py against answers worked out separately from it. Writes eval/answers_check.md. No API calls.
 
-  data/solver_key.csv   answers for every Class 5 problem (both languages) and the 44 own-words questions;
+  data/solver_key.csv   answers for every bilingual Class 5 problem (both languages) and the 44 own-words questions;
                         "none" means there is no single answer in the text, so any answer is wrong
   data/answers.jsonl    optional: one object per line with id, solvable (true/false), answer and, if needed, unit
 Only ids and answers are written out, never textbook text.
@@ -76,7 +76,7 @@ def load():
 
 
 def class5(df, key) -> pd.DataFrame:
-    return run((r.id, r.text, r.lang, route(r.topic), *key.loc[str(r.id), ["answer", "unit"]]) for r in df[df["class"] == 5].itertuples())
+    return run((r.id, r.text, r.lang, route(r.topic), *key.loc[str(r.id), ["answer", "unit"]]) for r in df[df["book"] == "bilingual"].itertuples())
 
 
 def own_words(df, key) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -123,7 +123,7 @@ def main():
            "The solvers in `solver.py` are fixed rules, with no model. The answers in `data/solver_key.csv` were worked out from the problem "
            f"texts by Claude: for Class 5 and the own-words questions before the solvers were written, for Class 6 after the first run. {int((key['reviewed'] == 'yes').sum())} of {len(key)} have been reviewed by a person.",
            "A solver should stay silent when the text has no single answer. The last column counts the times it did not.",
-           "## Class 5, both languages (the rules were written with these in view)", table(five),
+           "## Class 5 bilingual books, both languages (the rules were written with these in view)", table(five),
            "By language:", md_table(["Language"] + HEAD[1:], [[n, *tally(five[five["lang"] == l])] for l, n in (("en", "English"), ("kn", "Kannada"))]),
            "Wrong answers:", wrong_table(five),
            "## Class 6 (not looked at until the rules were frozen)",

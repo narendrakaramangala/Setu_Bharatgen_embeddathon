@@ -93,7 +93,7 @@ def test_every_case_is_tested_in_both_languages():
 
 
 def test_route_textbook_topics():
-    assert set(load_meta()) - set(TOPIC_CASE) == {"Data", "Maps"}
+    assert set(TOPIC_CASE) <= set(load_meta()) and not {"Data", "Maps", "Trigonometry"} & set(TOPIC_CASE)
     assert route("Time") is Case.TIME and route("Maps") is Case.UNSOLVABLE and route("unknown") is Case.UNSOLVABLE
 
 

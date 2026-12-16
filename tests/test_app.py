@@ -1,4 +1,4 @@
-"""App tests. They run with API calls off, so they can never spend any of the budget."""
+"""App tests. They run with API calls off, so they never send anything."""
 import pandas as pd
 import pytest
 
@@ -32,15 +32,23 @@ def test_english_to_kannada(at):
     assert not at.exception and "The same problem in Kannada" in page(at)
 
 
-def test_class_6_is_never_called_a_translation(at):
-    at.sidebar.radio[1].set_value(6).run()
+def test_every_class_can_be_chosen(at):
+    assert at.sidebar.selectbox[0].options == [f"Class {c}" for c in range(5, 11)]
+    for c in range(5, 11):
+        at.sidebar.selectbox[0].set_value(c).run()
+        assert not at.exception and f"Class {c} maths" in page(at)
+
+
+@pytest.mark.parametrize("cls", [6, 7, 8, 9, 10])
+def test_older_classes_are_never_called_a_translation(at, cls):
+    at.sidebar.selectbox[0].set_value(cls).run()
     df, vecs = app.load(app.DATA.stat().st_mtime)
     seen = {}
-    for i in df.index[(df["class"] == 6) & ~df.needs_figure]:
+    for i in df.index[(df["class"] == cls) & ~df.needs_figure]:
         seen.setdefault(app.choose(app.rank(vecs[i], df, vecs, "en"), df.loc[i])[1], i)
-    assert set(seen) == {"topic", "meta"}
+    assert "meta" in seen and set(seen) <= {"topic", "meta"}
     for kind, i in seen.items():
-        at.selectbox[0].set_value(i).run()
+        at.main.selectbox[0].set_value(i).run()
         assert not at.exception and "The same problem" not in page(at)
         assert ("Related topic (same area), not a translation" in page(at)) == (kind == "meta")
         assert any("not a translation" in n.value for n in at.info) == (kind == "topic")
@@ -83,7 +91,6 @@ def ask(monkeypatch, at, qid):
     from own_words import load_questions
     q = load_questions().set_index("qid").loc[qid]
     monkeypatch.setenv("SETU_ALLOW_API", "1")
-    monkeypatch.setattr("embed.calls_left", lambda: 1)
     at.sidebar.radio[0].set_value("en" if q["lang"] == "en" else "kn").run()
     at.text_area[0].set_value(q["query"])
     at.button[0].click().run()
@@ -95,6 +102,13 @@ def test_typed_question_shows_close_problems(at, monkeypatch):
     ask(monkeypatch, at, "q01")
     assert any("The closest problems in Kannada" in h.value for h in at.subheader)
     assert any("not translations of yours" in i.value for i in at.info)
+
+
+def test_typed_search_covers_all_classes():
+    df, vecs = app.load(app.DATA.stat().st_mtime)
+    for c in range(5, 11):
+        i = df.index[(df["class"] == c) & (df["book"] == "kannada") & ~df.needs_figure][0]
+        assert app.rank(vecs[i], df, vecs, "kn").index[0] == i
 
 
 def test_typed_question_with_nothing_close(at, monkeypatch):

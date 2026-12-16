@@ -89,7 +89,7 @@ def main():
     q = load_questions()
     df = with_topics(pd.read_csv(ROOT / "data" / "problems.csv", dtype={"pair_id": "Int64"}))
     vecs = embed(df["text"].tolist())  # cached
-    sim = embed(q["query"].tolist(), single_call=True) @ vecs.T
+    sim = embed(q["query"].tolist()) @ vecs.T
     text = build_report(q, df, sim, char_tfidf(q["query"].tolist(), df["text"].tolist()))
     (ROOT / "eval" / "own_words.md").write_text(text)
     print(text)
