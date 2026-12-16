@@ -104,3 +104,14 @@ def test_offline_by_default(fake, monkeypatch):
     with pytest.raises(RuntimeError, match="API calls are off"):
         embed.embed(["unseen"])
     assert calls == [1]
+
+
+def test_single_call_is_one_request_and_never_retried(fake, monkeypatch):
+    calls, _ = fake
+    assert embed.embed([f"q{i}" for i in range(44)], single_call=True).shape == (44, 2048)
+    assert calls == [44]
+    n = []
+    monkeypatch.setattr(embed.requests, "post", lambda *a, **k: n.append(1) or FakeResp(500))
+    with pytest.raises(RuntimeError):
+        embed.embed(["fails"], single_call=True)
+    assert len(n) == 1

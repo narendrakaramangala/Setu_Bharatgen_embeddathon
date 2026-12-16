@@ -1,0 +1,45 @@
+qid,query,lang,style,topic,meta_class,alt_topics,expect_match,reviewed
+q01,A farmer has 12 cows and each cow gives 8 litres of milk a day. How much milk does he get in a day?,en,word problem,Multiplying and dividing,Arithmetic,"Length, weight, capacity",yes,no
+q02,ಒಂದು ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ 24 ಮಾವಿನ ಹಣ್ಣುಗಳಿವೆ. ಅವನ್ನು 6 ಮಕ್ಕಳಿಗೆ ಸಮವಾಗಿ ಹಂಚಿದರೆ ಪ್ರತಿಯೊಬ್ಬರಿಗೆ ಎಷ್ಟು ಸಿಗುತ್ತವೆ?,kn,word problem,Multiplying and dividing,Arithmetic,,yes,no
+q03,"15 tengina kaayi ide, 3 jana ge samavaagi hanchidre obbrige eshtu?",kn-latn,"short, romanised",Multiplying and dividing,Arithmetic,,yes,no
+q04,Ravi had 350 rupees and spent 125 rupees on books. How much money is left?,en,word problem,Adding and subtracting,Arithmetic,,yes,no
+q05,ಶಾಲೆಯಲ್ಲಿ 245 ಹುಡುಗರು ಮತ್ತು 268 ಹುಡುಗಿಯರು ಇದ್ದಾರೆ. ಒಟ್ಟು ಎಷ್ಟು ಮಕ್ಕಳಿದ್ದಾರೆ?,kn,word problem,Adding and subtracting,Arithmetic,,yes,no
+q06,"Amma 500 rupees kottru, 180 kharchu aaytu, balance eshtu?",mixed,"code-mixed, romanised",Adding and subtracting,Arithmetic,,yes,no
+q07,Which numbers between 1 and 20 are prime numbers?,en,concept,"Factors, multiples, primes",Arithmetic,,yes,no
+q08,12 ಮತ್ತು 18 ರ ಸಾಮಾನ್ಯ ಅಪವರ್ತನಗಳು ಯಾವುವು?,kn,concept,"Factors, multiples, primes",Arithmetic,,yes,no
+q09,36 ra ella apavartanagalu yaavuvu?,kn-latn,"short, romanised","Factors, multiples, primes",Arithmetic,,yes,no
+q10,"What comes next in the pattern 2, 4, 8, 16?",en,concept,Numbers and patterns,Algebra (patterns),,yes,no
+q11,"1, 3, 6, 10 ಈ ಸಂಖ್ಯಾ ಮಾದರಿಯಲ್ಲಿ ಮುಂದಿನ ಸಂಖ್ಯೆ ಯಾವುದು?",kn,concept,Numbers and patterns,Algebra (patterns),,yes,no
+q12,triangular numbers andre enu?,mixed,"code-mixed, romanised",Numbers and patterns,Algebra (patterns),,yes,no
+q13,Meena ate 1/4 of a pizza and her brother ate 2/4. How much did they eat together?,en,word problem,Fractions,Arithmetic,,yes,no
+q14,"ಒಂದು ರೊಟ್ಟಿಯನ್ನು 8 ಸಮ ಭಾಗ ಮಾಡಿದರೆ, ಅದರ 3 ಭಾಗಗಳು ಎಷ್ಟು ಭಿನ್ನರಾಶಿ?",kn,word problem,Fractions,Arithmetic,,yes,no
+q15,half mattu quarter add maadidre eshtu?,mixed,"code-mixed, romanised",Fractions,Arithmetic,,yes,no
+q16,The temperature was 5 degrees and it dropped by 8 degrees. What is the new temperature?,en,word problem,Negative numbers,Arithmetic,,yes,no
+q17,ಸಮುದ್ರ ಮಟ್ಟದಿಂದ 20 ಮೀಟರ್ ಕೆಳಗೆ ಇರುವುದನ್ನು ಋಣ ಸಂಖ್ಯೆಯಲ್ಲಿ ಹೇಗೆ ಬರೆಯುತ್ತಾರೆ?,kn,concept,Negative numbers,Arithmetic,,yes,no
+q18,-3 + 7 eshtu aagutte?,kn-latn,"short, romanised",Negative numbers,Arithmetic,,yes,no
+q19,How many grams are there in two and a half kilograms?,en,conversion,"Length, weight, capacity",Measurement and data,,yes,no
+q20,ಒಂದು ಬಕೆಟ್‌ನಲ್ಲಿ 10 ಲೀಟರ್ ನೀರಿದೆ. 500 ಮಿ.ಲೀ. ಲೋಟಗಳಿಂದ ಎಷ್ಟು ಲೋಟ ತುಂಬಬಹುದು?,kn,word problem,"Length, weight, capacity",Measurement and data,Multiplying and dividing,yes,no
+q21,1 km andre eshtu meter?,kn-latn,"short, romanised","Length, weight, capacity",Measurement and data,,yes,no
+q22,A rectangular field is 20 m long and 15 m wide. How much fencing is needed to go around it?,en,word problem,Perimeter and area,Measurement and data,,yes,no
+q23,4 ಸೆಂ.ಮೀ. ಬಾಹುವಿರುವ ಚೌಕದ ವಿಸ್ತೀರ್ಣ ಎಷ್ಟು?,kn,concept,Perimeter and area,Measurement and data,,yes,no
+q24,"room floor ge tiles haakbeku, area hege kandu hidiyodu?",mixed,"code-mixed, romanised",Perimeter and area,Measurement and data,,yes,no
+q25,The bus leaves at 9:45 am and reaches at 1:15 pm. How long is the journey?,en,word problem,Time,Measurement and data,,yes,no
+q26,ಶಾಲೆ ಬೆಳಿಗ್ಗೆ 9 ಗಂಟೆಗೆ ಶುರುವಾಗಿ ಸಂಜೆ 4 ಗಂಟೆಗೆ ಮುಗಿಯುತ್ತದೆ. ಶಾಲೆ ಎಷ್ಟು ಗಂಟೆ ನಡೆಯುತ್ತದೆ?,kn,word problem,Time,Measurement and data,,yes,no
+q27,2 gante 30 nimisha andre eshtu nimisha?,kn-latn,"conversion, romanised",Time,Measurement and data,,yes,no
+q28,Make a tally table of the favourite fruits of 30 students.,en,task,Data,Measurement and data,,yes,no
+q29,ಒಂದು ವಾರದಲ್ಲಿ ಮಾರಾಟವಾದ ಹಾಲಿನ ಪ್ಯಾಕೆಟ್‌ಗಳನ್ನು ಸ್ತಂಭಾಲೇಖದಲ್ಲಿ ತೋರಿಸಿ.,kn,task,Data,Measurement and data,,yes,no
+q30,bar graph nalli yaava dina jaasti male aaytu anta hege nododu?,mixed,"code-mixed, romanised",Data,Measurement and data,,yes,no
+q31,How many degrees are there in a right angle?,en,concept,Angles and constructions,Geometry,,yes,no
+q32,ಕೈವಾರ ಬಳಸಿ 60° ಕೋನವನ್ನು ಹೇಗೆ ರಚಿಸುವುದು?,kn,task,Angles and constructions,Geometry,,yes,no
+q33,gadiyaarada mullugalu 3 gantege yaava kona maadutthave?,kn-latn,"concept, romanised",Angles and constructions,Geometry,Time,yes,no
+q34,How many lines of symmetry does a square have?,en,concept,Shapes and symmetry,Geometry,,yes,no
+q35,ಆಯತಕ್ಕೆ ಎಷ್ಟು ಸಮಮಿತಿ ರೇಖೆಗಳಿವೆ?,kn,concept,Shapes and symmetry,Geometry,,yes,no
+q36,triangle mattu square nalli vyatyaasa enu?,mixed,"code-mixed, romanised",Shapes and symmetry,Geometry,,yes,no
+q37,"On the map, the school is to the north of the temple. In which direction is the temple from the school?",en,word problem,Maps,Geometry,,yes,no
+q38,ನಕ್ಷೆಯಲ್ಲಿ 1 ಸೆಂ.ಮೀ. = 1 ಕಿ.ಮೀ. ಆದರೆ 5 ಸೆಂ.ಮೀ. ಅಂತರ ಎಷ್ಟು ಕಿ.ಮೀ.?,kn,word problem,Maps,Geometry,"Length, weight, capacity",yes,no
+n01,Who is the Chief Minister of Karnataka?,en,off-topic,,,,no,no
+n02,ನಾಳೆ ಮಳೆ ಬರುತ್ತದೆಯೇ?,kn,off-topic,,,,no,no
+n03,Solve the quadratic equation x^2 - 5x + 6 = 0,en,out of syllabus,,,,no,no
+n04,ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ ಎಂದರೇನು?,kn,other subject,,,,no,no
+n05,nanna homework maadi kodi,kn-latn,"off-task, romanised",,,,no,no
+n06,What is the capital of France?,en,off-topic,,,,no,no

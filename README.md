@@ -29,8 +29,27 @@ With the numbers hidden, the model still finds the right problem about 95% of th
 and not just digits. Most of the misses in that mode are near-identical problems that differ only in their numbers.
 
 **What this does not show.** Each query is the publisher's own version of a problem in the collection, and both come
-from the same books. We have not measured questions that students type in their own words. Class 6 has no printed
+from the same books. Questions in a student's own words are harder; see the next section. Class 6 has no printed
 translations to check against, only the topic check below. Only 175 pairs were tested.
+
+### Questions in a student's own words
+
+[data/own_words_eval.csv](data/own_words_eval.csv) has 44 short questions that are not from the textbooks: 38 on maths
+topics and 6 that should match nothing. They are in English, Kannada script, and romanised or mixed Kannada. There is
+no single right problem for these, so a match counts if it is on the question's hand-assigned topic.
+
+| Searching all problems | Top match on topic | Topic in top 3 |
+| --- | --- | --- |
+| **param2-embedding** | **22 of 38 (58%)** | **29 of 38 (76%)** |
+| English | 9 of 13 | 11 of 13 |
+| Kannada script | 8 of 13 | 10 of 13 |
+| Romanised or mixed | 5 of 12 | 8 of 12 |
+| Character TF-IDF (no model) | 15 of 38 (39%) | 23 of 38 (61%) |
+| By chance | 8% | |
+
+All 38 maths questions reach the app's 0.60 similarity threshold, and 4 of the 6 others fall below it. The set is
+small, and its questions and labels have not yet been reviewed by a second person, so treat these as rough figures.
+Every question is listed in [eval/own_words.md](eval/own_words.md).
 
 ### Topics and meta-classes
 
@@ -99,6 +118,7 @@ Then:
 .venv/bin/streamlit run app.py       # the app
 .venv/bin/python evaluate.py         # the results above
 .venv/bin/python topics.py           # topic scores and the t-SNE map
+.venv/bin/python own_words.py        # questions in a student's own words
 .venv/bin/python -m pytest -q        # tests
 ```
 
@@ -116,14 +136,15 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 | `app.py`, "Type your own" | one typed question | yes, one per new question |
 | `evaluate.py` | the same texts, in three number modes | no, cached |
 | `topics.py` | the 600 problem texts | no, cached |
+| `own_words.py` | 44 questions in a student's own words, and the problem texts | no, cached |
 | `sanity.py` | 24 of the pairs, in three number modes | no, cached |
 
-We made 61 calls in total, all successful, embedding 1,797 texts. The vectors are stored by a hash of the text, so
+We made 62 calls in total, all successful, embedding 1,841 texts. The vectors are stored by a hash of the text, so
 `cache/` does not contain any textbook wording.
 
 New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...` in `.env` and start the app with
-`SETU_ALLOW_API=1`. `embed.py` stops at 100 calls in total, retries included. This feature has been built but not
-tested against the live API.
+`SETU_ALLOW_API=1`. `embed.py` stops at 100 calls in total, retries included. The API call
+behind it works, but the typed-question screen itself has not been tried live.
 
 ## Known limits
 
@@ -145,4 +166,5 @@ tested against the live API.
 | `app.py` | the student app |
 | `evaluate.py`, `sanity.py` | the full evaluation and the first small check |
 | `topics.py`, `topic_map_template.html` | topic categories, topic scores and the t-SNE map |
+| `own_words.py`, `data/own_words_eval.csv` | the evaluation with questions in a student's own words |
 | `data/meta_classes.csv` | hand-assigned mapping from topic to meta-class |

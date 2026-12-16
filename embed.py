@@ -92,13 +92,14 @@ def calls_left() -> int:
     return max(0, CALL_BUDGET - used)
 
 
-def _call_api(batch: list[str]) -> np.ndarray:
+def _call_api(batch: list[str], max_tries: int | None = None) -> np.ndarray:
+    max_tries = max_tries or MAX_TRIES
     load_dotenv(ROOT / ".env")
     key = os.environ.get("PARAM_API_KEY", "").strip().strip('"').strip("'")
     if not key:
         raise RuntimeError("PARAM_API_KEY missing in .env, and these texts are not cached.")
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-    for attempt in range(1, MAX_TRIES + 1):
+    for attempt in range(1, max_tries + 1):
         if calls_left() == 0:
             raise RuntimeError(f"API call budget of {CALL_BUDGET} is used up.")
         t0 = time.time()
@@ -114,23 +115,25 @@ def _call_api(batch: list[str]) -> np.ndarray:
             assert vecs.shape == (len(batch), DIM), vecs.shape
             return vecs
         retryable = r is None or status == 429 or status >= 500
-        if not retryable or attempt == MAX_TRIES:
+        if not retryable or attempt == max_tries:
             raise RuntimeError(f"Embedding API failed: status={status} after {attempt} tries")
         time.sleep(min(30, 2 ** attempt) * (0.5 + random.random()))
 
 
-def embed(texts: list[str]) -> np.ndarray:
-    """Return an (n, 2048) float32, L2-normalised array for texts. Uncached texts go to param2-embedding."""
+def embed(texts: list[str], single_call: bool = False) -> np.ndarray:
+    """Return an (n, 2048) float32, L2-normalised array for texts. Uncached texts go to param2-embedding.
+    With single_call they all go in one request that is never retried."""
     c = _load_cache()
     missing = list(dict.fromkeys(t for t in texts if _key(t) not in c["index"]))
     if missing and not api_allowed():
         raise RuntimeError(f"{len(missing)} texts are not cached and API calls are off (set SETU_ALLOW_API=1).")
-    need = -(-len(missing) // BATCH)
+    size = max(1, len(missing)) if single_call else BATCH
+    need = -(-len(missing) // size)
     if need > calls_left():
         raise RuntimeError(f"{len(missing)} uncached texts need {need} API calls, but only {calls_left()} are left.")
-    for i in range(0, len(missing), BATCH):
-        batch = missing[i:i + BATCH]
-        vecs = _normalise(_call_api(batch))
+    for i in range(0, len(missing), size):
+        batch = missing[i:i + size]
+        vecs = _normalise(_call_api(batch, 1 if single_call else None))
         _append_cache([_key(t) for t in batch], vecs)
     if not texts:
         return np.zeros((0, DIM), np.float32)
