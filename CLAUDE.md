@@ -33,6 +33,7 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 - `preprocess.py`: `mask_numbers(text, mode)`, where mode is `raw`, `words` or `mask`
 - `sanity.py`: the STEP 3 sanity check on `data/sanity_pairs.csv`
 - `extract.py`, `app.py`, `evaluate.py`: STEPs 4–6
+- `solver.py`: rule-based solvers, standard library only, no model; `check_answers.py` scores them against `data/solver_key.csv`
 
 ## Run
 Use `/home/kuro/anaconda3/bin/python` (it has numpy, pandas, dotenv, requests and pytest).

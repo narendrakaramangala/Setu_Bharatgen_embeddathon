@@ -6,7 +6,7 @@ sees the same problem, or the closest one available, in the other language.
 
 Built for the BharatGen Embeddathon with one model, `param2-embedding`.
 
-- Setu only shows text that is printed in the textbooks. It never translates or generates anything.
+- The app only shows text that is printed in the textbooks. It never translates or generates anything.
 - When it has no printed translation to show, it says so.
 
 ## Results
@@ -76,6 +76,28 @@ one cluster, while arithmetic is mixed with measurement and with patterns.
 Open `eval/topic_map.html` in a browser for a t-SNE map coloured by meta-class. The topic list is in
 [eval/topics.md](eval/topics.md).
 
+### Rule-based solvers
+
+`solver.py` works out answers to simple problems in English and Kannada. **It is ordinary rule-based code, not a model**:
+fixed patterns read the numbers, units and keywords, and arithmetic does the rest. It uses only the Python standard
+library and always gives the same result for the same text. The app does not show these answers yet.
+
+`param2-embedding` has one job here, routing typed questions. If at least 3 of a question's 5 nearest textbook problems
+share a topic, that topic's solver is tried; otherwise none is. Textbook problems use their chapter's topic. There are
+ten cases: basic arithmetic, fractions, factors, negative numbers, patterns, units, perimeter and area, time, angles,
+and shapes. Data and Maps have no solver. If a text does not have the shape a solver expects, it gives a reason and no answer.
+
+| Checked on | Have an answer | Solver answered | Right |
+| --- | --- | --- | --- |
+| Class 5, both languages, 350 texts (seen while writing the rules) | 194 | 154 (79%) | 154 of 154 |
+| Questions in a student's own words, 44 (also seen) | 30 | 17 (57%) | 17 of 17 |
+| **Class 6, 250 texts, first run, not seen before** | not counted | 8 | **3 of 8** |
+
+**The Class 6 row is the fair one.** The 100% rows show that the rules fit the texts they were written for, not how they
+do on new ones. Those five problems are now refused, not solved, and no unseen set is left. The reference answers in
+[data/solver_key.csv](data/solver_key.csv) were worked out by Claude, not the solver, and no person has reviewed them.
+Scores for each case are in [eval/answers_check.md](eval/answers_check.md).
+
 ## How it works
 
 1. `extract.py` reads the textbook PDFs. The Kannada is stored in an old font encoding (Nudi), which `nudi.py` turns
@@ -121,6 +143,7 @@ Then:
 .venv/bin/python evaluate.py         # the results above
 .venv/bin/python topics.py           # topic scores and the t-SNE map
 .venv/bin/python own_words.py        # questions in a student's own words
+.venv/bin/python check_answers.py    # the rule-based solvers
 .venv/bin/python -m pytest -q        # tests
 ```
 
@@ -139,6 +162,7 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 | `evaluate.py` | the same texts, in three number modes | no, cached |
 | `topics.py` | the 600 problem texts | no, cached |
 | `own_words.py` | 44 questions in a student's own words, and the problem texts | no, cached |
+| `check_answers.py` | the 44 questions and the problem texts, to route the questions | no, cached |
 | `sanity.py` | 24 of the pairs, in three number modes | no, cached |
 
 We made 62 calls in total, all successful, embedding 1,841 texts. The vectors are stored by a hash of the text, so
@@ -169,4 +193,6 @@ tested on screen with questions that were already embedded, but not yet with a n
 | `evaluate.py`, `sanity.py` | the full evaluation and the first small check |
 | `topics.py`, `topic_map_template.html` | topic categories, topic scores and the t-SNE map |
 | `own_words.py`, `data/own_words_eval.csv` | the evaluation with questions in a student's own words |
+| `solver.py` | rule-based solvers and the topic routing; no model calls |
+| `check_answers.py`, `data/solver_key.csv` | the solver check and its reference answers (ids and answers only) |
 | `data/meta_classes.csv` | hand-assigned mapping from topic to meta-class |

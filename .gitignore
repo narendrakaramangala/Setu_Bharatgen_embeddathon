@@ -8,6 +8,7 @@ data/*.csv
 data/*.jsonl
 !data/meta_classes.csv
 !data/own_words_eval.csv
+!data/solver_key.csv
 *.pdf
 *.zip
 Kannada medium textbooks*/
