@@ -26,6 +26,7 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(embed, "_cache", None)
     monkeypatch.setattr(embed.time, "sleep", lambda s: None)
     monkeypatch.setenv("PARAM_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("SETU_ALLOW_API", "1")
     calls = []
 
     def post(url, headers, json, timeout):
@@ -93,3 +94,13 @@ def test_budget_refuses_before_sending_and_cache_still_works(fake, monkeypatch):
     with pytest.raises(RuntimeError):
         embed.embed(["c"])
     assert calls == [1, 1] and embed.embed(["a", "b"]).shape == (2, 2048)
+
+
+def test_offline_by_default(fake, monkeypatch):
+    calls, _ = fake
+    embed.embed(["seen"])
+    monkeypatch.delenv("SETU_ALLOW_API")
+    assert embed.embed(["seen"]).shape == (1, 2048)
+    with pytest.raises(RuntimeError, match="API calls are off"):
+        embed.embed(["unseen"])
+    assert calls == [1]

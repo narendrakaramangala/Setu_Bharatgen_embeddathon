@@ -1,6 +1,7 @@
 """The ONLY gateway to the model. Every call to param2-embedding goes through embed().
 
 - Batches of 32, retries on 429/5xx/timeouts (exponential backoff with jitter, at most 3 tries).
+- Offline by default: new text is only sent when SETU_ALLOW_API=1 is set. Cached text always works.
 - Hard budget of CALL_BUDGET requests in total, retries included, counted from the log. A job that does not fit
   in what is left is refused before anything is sent.
 - Persistent disk cache keyed by the sha256 of the exact input string (cache/vectors.npy + cache/keys.json),
@@ -82,6 +83,10 @@ def _log(batch_size, latency, status, attempt):
         f.write(json.dumps(rec) + "\n")
 
 
+def api_allowed() -> bool:
+    return os.environ.get("SETU_ALLOW_API") == "1"
+
+
 def calls_left() -> int:
     used = len(LOG_FILE.read_text().splitlines()) if LOG_FILE.exists() else 0
     return max(0, CALL_BUDGET - used)
@@ -118,6 +123,8 @@ def embed(texts: list[str]) -> np.ndarray:
     """Return an (n, 2048) float32, L2-normalised array for texts. Uncached texts go to param2-embedding."""
     c = _load_cache()
     missing = list(dict.fromkeys(t for t in texts if _key(t) not in c["index"]))
+    if missing and not api_allowed():
+        raise RuntimeError(f"{len(missing)} texts are not cached and API calls are off (set SETU_ALLOW_API=1).")
     need = -(-len(missing) // BATCH)
     if need > calls_left():
         raise RuntimeError(f"{len(missing)} uncached texts need {need} API calls, but only {calls_left()} are left.")

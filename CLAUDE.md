@@ -17,7 +17,8 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 3. **The product never generates text.** It only retrieves and shows existing text.
 4. **Every model call goes through `embed()` in `embed.py`**, so the README can list every call.
    **Budget: 100 API calls in total**, retries included; `embed.py` enforces it from `logs/api_calls.jsonl`, so
-   never delete that log. Embed only what is needed, in `raw` mode, in one batched `embed()` call.
+   never delete that log. New text is only sent when `SETU_ALLOW_API=1` is set; leave it off unless the user says so.
+   Embed only what is needed, in `raw` mode, in one batched `embed()` call.
 5. **Secrets:** never print, echo, log or commit `PARAM_API_KEY`. `.env` is git-ignored.
 6. **Data:** never invent or machine-translate Kannada text. KTBS PDFs are linked, not
    redistributed (`data/raw/` and `*.pdf` are git-ignored).
@@ -35,6 +36,6 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 
 ## Run
 Use `/home/kuro/anaconda3/bin/python` (it has numpy, pandas, dotenv, requests and pytest).
-Tests: `python -m pytest -q`.
+Tests: `.venv/bin/python -m pytest -q` (the `.venv` adds streamlit on top of Anaconda). App: `.venv/bin/streamlit run app.py`.
 
 Work in step order, commit after each step, keep the code small. Stop after STEP 3 for the user's go-ahead.
