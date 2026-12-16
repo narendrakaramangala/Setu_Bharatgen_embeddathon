@@ -34,8 +34,8 @@ translations to check against, only the topic check below. Only 175 pairs were t
 
 **Topics.** [eval/topics.md](eval/topics.md) groups the problems into 13 topics by textbook chapter and checks whether
 each problem's nearest neighbour, leaving out its own translation, is on the same topic: 70% are, against 11% by
-chance. For Class 6 problems matched to Class 5 English it is 29%, against 6% by chance, mostly because the Class 5
-collection has few or no problems on several Class 6 topics. Open `eval/topic_map.html` in a browser for a t-SNE map.
+chance. For Class 6 problems matched to Class 5 English it is 29%, against 6% by chance, partly because the Class 5
+collection has very few problems on some Class 6 topics, such as fractions and angles. Open `eval/topic_map.html` in a browser for a t-SNE map.
 
 ## How it works
 
