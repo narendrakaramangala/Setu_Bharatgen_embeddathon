@@ -3,6 +3,9 @@
 
 # textbooks and source material: linked, not redistributed
 data/raw/
+# verbatim textbook text: local only until republishing is cleared
+data/*.csv
+data/*.jsonl
 *.pdf
 *.zip
 Kannada medium textbooks*/

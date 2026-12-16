@@ -1,6 +1,6 @@
 """STEP 3 sanity check: can param2-embedding match an English maths word problem to its Kannada-medium version?
 
-Input: data/sanity_pairs.csv (id, en, kn), written by a person and never machine-translated.
+Input: data/sanity_pairs.csv (id, en, kn, source), verbatim from the KTBS bilingual Class 5 books, never machine-translated.
 Output: top-1 and MRR for en->kn and kn->en under raw / words / mask, plus the similarity matrix
 for the best mode. Printed and written to eval/sanity.md.
 """
@@ -23,6 +23,13 @@ def rank_metrics(sim: np.ndarray) -> tuple[float, float]:
     return float((ranks == 1).mean()), float((1 / ranks).mean())
 
 
+def to_md(df: pd.DataFrame) -> str:
+    """Markdown table with 3 decimals (pandas' own to_markdown needs an extra library)."""
+    lines = [[df.index.name or "", *df.columns], ["---"] * (df.shape[1] + 1)]
+    lines += [[str(i), *(f"{v:.3f}" for v in row)] for i, row in zip(df.index, df.to_numpy())]
+    return "\n".join("| " + " | ".join(line) + " |" for line in lines)
+
+
 def run(csv_path: Path = ROOT / "data" / "sanity_pairs.csv") -> str:
     df = pd.read_csv(csv_path, dtype=str).dropna(subset=["en", "kn"])
     rows, sims = [], {}
@@ -41,12 +48,12 @@ def run(csv_path: Path = ROOT / "data" / "sanity_pairs.csv") -> str:
     mat = pd.DataFrame(sims[best], index=[f"en:{i}" for i in df.id], columns=[f"kn:{i}" for i in df.id])
     diag = np.diag(sims[best])
     off = sims[best][~np.eye(len(df), dtype=bool)]
-    out = (f"# Sanity check: {len(df)} hand-made EN↔KN pairs\n\n"
-           f"{table.to_markdown(floatfmt='.3f')}\n\n"
+    out = (f"# Sanity check: {len(df)} EN↔KN pairs\n\n"
+           f"{to_md(table)}\n\n"
            f"Best mode: **{best}**. Mean similarity of matched pairs {diag.mean():.3f} "
            f"vs. mismatched pairs {off.mean():.3f} (gap {diag.mean() - off.mean():.3f}).\n\n"
            f"## Similarity matrix ({best}), rows = English, columns = Kannada\n\n"
-           f"{mat.to_markdown(floatfmt='.3f')}\n")
+           f"{to_md(mat)}\n")
     (ROOT / "eval").mkdir(exist_ok=True)
     (ROOT / "eval" / "sanity.md").write_text(out)
     return out
