@@ -1,37 +1,39 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Setu: map of maths problems by topic</title>
+<title>Setu: map of maths problems by topic and area</title>
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#191919;--ink2:#666;--line:#e2e2e2;--rest:#d4d4d4;--kn:#257de0;--en:#f47230}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#3a3a3a;--rest:#4a4a4a;--kn:#338ced;--en:#e76624}}
+:root{color-scheme:light;--bg:#fff;--ink:#191919;--ink2:#666;--line:#e2e2e2;--rest:#d4d4d4;--m0:#257de0;--m1:#f47230;--m2:#00b894;--m3:#b0307a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#3a3a3a;--rest:#4a4a4a;--m0:#338ced;--m1:#e76624;--m2:#35b58a;--m3:#b84a9a}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:1.6rem;margin:0 0 4px}h2{font-size:1.2rem;margin:36px 0 4px}h3{font-size:.95rem;margin:0}
 p{margin:4px 0 12px;max-width:70ch}.note{color:var(--ink2);font-size:.9rem}
-.key{display:flex;gap:20px;flex-wrap:wrap;margin:8px 0;font-size:.95rem}.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.key{display:flex;gap:20px;flex-wrap:wrap;margin:8px 0;font-size:.95rem}.key i.ring{background:none;border:2.5px solid var(--ink2);box-sizing:border-box}.key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
 svg{display:block;width:100%;height:auto}circle{stroke:var(--bg);stroke-width:1}
-.kn{fill:var(--kn)}.en{fill:var(--en)}.rest{fill:var(--rest);stroke:none}.link{stroke:var(--ink2);stroke-width:1;opacity:.45}
+.en{fill:none;stroke-width:2.5}.k0{fill:var(--m0)}.k1{fill:var(--m1)}.k2{fill:var(--m2)}.k3{fill:var(--m3)}
+.e0{stroke:var(--m0)}.e1{stroke:var(--m1)}.e2{stroke:var(--m2)}.e3{stroke:var(--m3)}
+.rest{fill:var(--rest);stroke:none}.link{stroke:var(--ink2);stroke-width:1;opacity:.45}
 #panels{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px 16px;margin-top:12px}
-.panel svg{border:1px solid var(--line);border-radius:6px;margin-top:4px}.panel span{color:var(--ink2);font-size:.85rem}
+.panel{display:flex;flex-direction:column}.panel svg{margin-top:auto!important;border:1px solid var(--line);border-radius:6px;margin-top:4px}.panel span{color:var(--ink2);font-size:.85rem}
 .scroll{overflow-x:auto}table{border-collapse:collapse;font-size:.92rem;width:100%}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 #tip{position:fixed;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--ink2);border-radius:6px;padding:8px 10px;font-size:.85rem;line-height:1.4;max-width:260px;display:none}
 </style></head><body><main>
 <h1>Map of maths problems by topic</h1>
 <p>Each dot is one textbook problem. Problems that <code>param2-embedding</code> sees as similar sit close together.</p>
-<h2>Both languages on one map</h2>
-<p>An orange ring around a blue dot is a problem and its printed translation, placed at almost the same spot. Where they are apart, a thin line joins them.</p>
-<div class="key"><span><i style="background:var(--kn)"></i>Kannada</span><span><i style="background:var(--en)"></i>English</span></div>
+<h2>All problems, coloured by area of maths</h2>
+<p>Filled dots are Kannada and rings are English. A ring around a dot is a problem and its printed translation, placed at almost the same spot. Where they are apart, a thin line joins them.</p>
+<div class="key" id="key"></div><div class="key"><span><i style="background:var(--ink2)"></i>Kannada</span><span><i class="ring"></i>English</span></div>
 <div id="main"></div>
 <p class="note">This is a t-SNE projection. Which dots are neighbours is meaningful; the axes, the distances between far groups and the size of groups are not.</p>
 <h2>One panel per topic</h2>
-<p>The same map each time, with one topic coloured and the rest in grey. A tight cluster means the model groups that topic well.</p>
+<p>The same map each time, with one topic in its area's colour and the rest in grey. A tight cluster means the model groups that topic well.</p>
 <div id="panels"></div>
 <h2>How often the nearest problem has the same topic</h2>
 <p>Measured on the full embeddings, not on the map. A problem's own translation does not count.</p>
 <div class="scroll" id="tests"></div>
 <h2>Class 6 problems, by topic</h2><div class="scroll" id="six"></div>
 <h2>Topic list</h2>
-<p>Topics come from the chapter each problem is printed in, grouped across the two classes. The model did not choose them.</p>
+<p>Topics come from the chapter each problem is printed in, grouped across the two classes, and each topic belongs to one of four areas (meta-classes). Both were assigned by hand, not by the model.</p>
 <div class="scroll" id="cats"></div>
 </main><div id="tip"></div>
 <script>
@@ -44,17 +46,18 @@ function chart(box,topic,label){
   if(!small){const by={};D.points.forEach(p=>{if(p.i)(by[p.i]??=[]).push(p)});
     Object.values(by).forEach(([a,b])=>b&&el("line",{x1:X(a),y1:Y(a),x2:X(b),y2:Y(b),class:"link"},s))}
   const on=p=>!small||p.t===topic;
-  [...D.points].sort((a,b)=>on(a)-on(b)||(b.l==="en")-(a.l==="en")).forEach(p=>el("circle",{cx:X(p),cy:Y(p),r:on(p)?(p.l==="en"?9:5.5)*(small?2.2:1):8,class:on(p)?p.l:"rest"},s));
+  [...D.points].sort((a,b)=>on(a)-on(b)||(b.l==="en")-(a.l==="en")).forEach(p=>el("circle",{cx:X(p),cy:Y(p),r:on(p)?(p.l==="en"?8.5:5)*(small?2.2:1):8,class:on(p)?(p.l==="en"?"en e":"k")+D.metaOf[p.t]:"rest"},s));
   const move=e=>{const r=s.getBoundingClientRect(),k=W/r.width,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;let b=null,d=14*k;
     D.points.forEach(p=>{if(!on(p))return;const q=Math.hypot(X(p)-x,Y(p)-y);if(q<d){d=q;b=p}});
     if(!b){tip.style.display="none";return}
     tip.replaceChildren();const t=document.createElement("strong");t.textContent=D.topics[b.t];
-    tip.append(t,document.createElement("br"),`${b.l==="kn"?"Kannada":"English"}, Class ${b.k}, ${b.c}`,document.createElement("br"),`Part ${b.p}, PDF page ${b.g}`);
+    tip.append(t,document.createElement("br"),D.metas[D.metaOf[b.t]],document.createElement("br"),`${b.l==="kn"?"Kannada":"English"}, Class ${b.k}, ${b.c}`,document.createElement("br"),`Part ${b.p}, PDF page ${b.g}`);
     tip.style.display="block";tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+"px";tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+"px"};
   s.addEventListener("pointermove",move);s.addEventListener("pointerdown",move);s.addEventListener("pointerleave",()=>tip.style.display="none")}
-chart(document.getElementById("main"),null,"t-SNE map of all problems, coloured by language");
+D.metas.forEach((m,i)=>{const s=document.createElement("span"),d=document.createElement("i");d.style.background=`var(--m${i})`;s.append(d,m);document.getElementById("key").append(s)});
+chart(document.getElementById("main"),null,"t-SNE map of all problems, coloured by area of maths");
 D.topics.forEach((t,i)=>{const b=document.createElement("div");b.className="panel";const h=document.createElement("h3");h.textContent=t;
-  const n=D.points.filter(p=>p.t===i),c=document.createElement("span");c.textContent=`${n.filter(p=>p.l==="kn").length} Kannada, ${n.filter(p=>p.l==="en").length} English`;
+  const n=D.points.filter(p=>p.t===i),c=document.createElement("span");c.textContent=`${D.metas[D.metaOf[i]]}. ${n.filter(p=>p.l==="kn").length} Kannada, ${n.filter(p=>p.l==="en").length} English`;
   b.append(h,c);document.getElementById("panels").append(b);chart(b,i,`Where ${t} problems sit on the map`)});
 function table(id,rows){const t=document.createElement("table");rows.forEach((r,i)=>{const tr=t.insertRow();r.forEach(v=>{const c=document.createElement(i?"td":"th");c.textContent=v;tr.append(c)})});document.getElementById(id).append(t)}
 table("tests",D.tests);table("six",D.six);table("cats",D.cats);

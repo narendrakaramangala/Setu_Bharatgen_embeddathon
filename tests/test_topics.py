@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from topics import CHAPTERS, chapter, nearest_topic
+from topics import CHAPTERS, META_CLASSES, chapter, load_meta, nearest_topic
 
 
 def test_chapter_boundaries():
@@ -17,3 +17,7 @@ def test_nearest_skips_self_and_translation():
     every = np.ones(4, bool)
     score, _, hit = nearest_topic(sim, every, every, topics, pairs)
     assert hit.tolist() == [False, True, False, False] and score == 0.25
+
+
+def test_every_topic_has_one_meta_class():
+    assert set(load_meta().values()) == set(META_CLASSES)

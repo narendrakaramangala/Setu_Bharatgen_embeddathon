@@ -37,3 +37,32 @@
 - kn→en, mask: pair 166, right answer at rank 3
 - kn→en, mask: pair 167, right answer at rank 3
 - kn→en, mask: pair 168, right answer at rank 3
+
+## Nearest problem: same topic, same meta-class
+
+Labels are assigned by hand from the textbook chapters, not by the model. A problem's own printed translation does not count as its nearest. Chance is worked out separately for each test and label.
+
+| Test | Problems | Same topic | By chance | Same meta-class | By chance |
+| --- | --- | --- | --- | --- | --- |
+| Any problem → nearest of all problems | 600 | 70% | 11% | 80% | 33% |
+| English → nearest Kannada | 175 | 60% | 10% | 77% | 34% |
+| Class 5 Kannada → nearest English | 175 | 65% | 18% | 74% | 39% |
+| Class 6 Kannada → nearest Class 5 English (different book) | 203 | 29% | 6% | 66% | 28% |
+
+## K-means clusters (k=4) against the meta-classes
+
+K-means ran on the cached vectors and saw no labels. Purity is the share of problems carrying their cluster's most common meta-class. The adjusted Rand index (ARI) is 0 for random grouping and 1 for a perfect match.
+
+| Measure | Seed 0 | Mean of 10 seeds | Range | Shuffled labels |
+| --- | --- | --- | --- | --- |
+| Purity | 0.592 | 0.595 | 0.592–0.597 | 0.475 |
+| ARI | 0.211 | 0.215 | 0.211–0.219 | 0.000 |
+
+Problems per cluster (seed 0):
+
+|  | Arithmetic | Algebra (patterns) | Geometry | Measurement and data | From Class 6 |
+| --- | --- | --- | --- | --- | --- |
+| Cluster 1 | 67 | 20 | 10 | 60 | 31% |
+| Cluster 2 | 76 | 3 | 0 | 71 | 7% |
+| Cluster 3 | 4 | 6 | 74 | 30 | 75% |
+| Cluster 4 | 138 | 41 | 0 | 0 | 58% |

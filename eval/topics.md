@@ -1,22 +1,22 @@
 # Topics
 
-A topic is the textbook chapter a problem is printed in, grouped across the two classes. The model plays no part in choosing it.
+A topic is the textbook chapter a problem is printed in, grouped across the two classes. Topics are grouped into four meta-classes. Both are assigned by hand from the chapters, not by the model.
 
-| Topic | Class 5 pairs | Class 6 problems (Kannada) | Chapters |
-| --- | --- | --- | --- |
-| Multiplying and dividing | 52 | 0 | The Dairy Farm (Class 5); Coconut Farm (Class 5) |
-| Factors, multiples, primes | 20 | 55 | Animal Jumps (Class 5); Prime Time (Class 6) |
-| Length, weight, capacity | 43 | 0 | Far and Near (Class 5); Weight and Capacity (Class 5) |
-| Numbers and patterns | 14 | 42 | We the Travellers I (Class 5); Patterns in Mathematics (Class 6); Number Play (Class 6) |
-| Angles and constructions | 2 | 40 | Angles as Turns (Class 5); Lines and Angles (Class 6); Playing with Constructions (Class 6) |
-| Adding and subtracting | 18 | 0 | We the Travellers II (Class 5) |
-| Shapes and symmetry | 9 | 18 | Shapes and Patterns (Class 5); Symmetry (Class 6) |
-| Perimeter and area | 3 | 29 | Grandmother's Quilt (Class 5); Perimeter and Area (Class 6) |
-| Negative numbers | 0 | 27 | The Other Side of Zero (Class 6) |
-| Fractions | 2 | 19 | Fractions (Class 5); Fractions (Class 6) |
-| Time | 10 | 0 | Racing Seconds (Class 5) |
-| Data | 0 | 20 | Data Handling and Presentation (Class 6) |
-| Maps | 2 | 0 | Maps and Locations (Class 5) |
+| Topic | Meta-class | Class 5 pairs | Class 6 problems (Kannada) | Chapters |
+| --- | --- | --- | --- | --- |
+| Multiplying and dividing | Arithmetic | 52 | 0 | The Dairy Farm (Class 5); Coconut Farm (Class 5) |
+| Factors, multiples, primes | Arithmetic | 20 | 55 | Animal Jumps (Class 5); Prime Time (Class 6) |
+| Length, weight, capacity | Measurement and data | 43 | 0 | Far and Near (Class 5); Weight and Capacity (Class 5) |
+| Numbers and patterns | Algebra (patterns) | 14 | 42 | We the Travellers I (Class 5); Patterns in Mathematics (Class 6); Number Play (Class 6) |
+| Angles and constructions | Geometry | 2 | 40 | Angles as Turns (Class 5); Lines and Angles (Class 6); Playing with Constructions (Class 6) |
+| Adding and subtracting | Arithmetic | 18 | 0 | We the Travellers II (Class 5) |
+| Shapes and symmetry | Geometry | 9 | 18 | Shapes and Patterns (Class 5); Symmetry (Class 6) |
+| Perimeter and area | Measurement and data | 3 | 29 | Grandmother's Quilt (Class 5); Perimeter and Area (Class 6) |
+| Negative numbers | Arithmetic | 0 | 27 | The Other Side of Zero (Class 6) |
+| Fractions | Arithmetic | 2 | 19 | Fractions (Class 5); Fractions (Class 6) |
+| Time | Measurement and data | 10 | 0 | Racing Seconds (Class 5) |
+| Data | Measurement and data | 0 | 20 | Data Handling and Presentation (Class 6) |
+| Maps | Geometry | 2 | 0 | Maps and Locations (Class 5) |
 
 ## Do the embeddings group by topic?
 

@@ -32,10 +32,30 @@ and not just digits. Most of the misses in that mode are near-identical problems
 from the same books. We have not measured questions that students type in their own words. Class 6 has no printed
 translations to check against, only the topic check below. Only 175 pairs were tested.
 
-**Topics.** [eval/topics.md](eval/topics.md) groups the problems into 13 topics by textbook chapter and checks whether
-each problem's nearest neighbour, leaving out its own translation, is on the same topic: 70% are, against 11% by
-chance. For Class 6 problems matched to Class 5 English it is 29%, against 6% by chance, partly because the Class 5
-collection has very few problems on some Class 6 topics, such as fractions and angles. Open `eval/topic_map.html` in a browser for a t-SNE map.
+### Topics and meta-classes
+
+Problems are grouped into 13 topics, and the topics into four meta-classes: Arithmetic, Algebra (patterns), Geometry,
+and Measurement and data. **These labels are assigned by hand from the textbook chapters, not by the model**, so they
+can be used to check it. The mapping is in [data/meta_classes.csv](data/meta_classes.csv).
+
+For each problem we look at its nearest neighbour, leaving out its own translation:
+
+| Test | Same topic | By chance | Same meta-class | By chance |
+| --- | --- | --- | --- | --- |
+| Any problem → nearest of all problems | 70% | 11% | 80% | 33% |
+| English → nearest Kannada | 60% | 10% | 77% | 34% |
+| Class 5 Kannada → nearest English | 65% | 18% | 74% | 39% |
+| Class 6 Kannada → nearest Class 5 English | 29% | 6% | 66% | 28% |
+
+The Class 6 row covers the 203 problems whose topic also appears in the Class 5 English problems. Its topic score is
+low partly because Class 5 has very few problems on some of those topics, such as fractions and angles.
+
+K-means with four clusters, run on the same vectors without any labels, only partly recovers the meta-classes: purity
+0.59 (0.48 with shuffled labels) and adjusted Rand index 0.21 (0 is random, 1 is perfect). Most geometry falls in
+one cluster, while arithmetic is mixed with measurement and with patterns.
+
+Open `eval/topic_map.html` in a browser for a t-SNE map coloured by meta-class. The topic list is in
+[eval/topics.md](eval/topics.md).
 
 ## How it works
 
@@ -44,8 +64,11 @@ collection has very few problems on some Class 6 topics, such as fractions and a
 2. An English problem and the Kannada text right after it become a pair only if all their numbers agree. The other 15
    candidates are set aside for a person to check. Problems whose fractions lost their layout are dropped.
 3. `embed.py` gets a 2048-number vector for each problem from `param2-embedding` and saves it in `cache/`.
-4. `app.py` ranks problems in the other language by cosine similarity. If the book prints its own translation, that
-   always comes first.
+4. `app.py` ranks problems in the other language by cosine similarity and shows the first of these that exists:
+   - the translation printed in the book
+   - the closest problem on the same topic, if its similarity is at least 0.60 (about 95% of Kannada–English pairs on
+     different topics score lower)
+   - the closest problem in the same meta-class, labelled "Related topic (same area), not a translation"
 
 The collection has 175 Class 5 pairs and 250 Class 6 problems in Kannada.
 
@@ -104,8 +127,8 @@ tested against the live API.
 
 ## Known limits
 
-- There is no English Class 6 book in the collection, so Class 6 problems show the closest Class 5 English problem.
-  That match is sometimes weak.
+- There is no English Class 6 book in the collection, so Class 6 problems show a Class 5 English problem. About
+  half (128 of 250) have one on the same topic that is similar enough; the rest show a related topic.
 - Some Class 6 entries are discussion questions or game instructions and not word problems.
 - A few entries carry a stray heading or sentence from the page around them.
 - Problems that need a picture are hidden unless the student asks for them.
@@ -122,3 +145,4 @@ tested against the live API.
 | `app.py` | the student app |
 | `evaluate.py`, `sanity.py` | the full evaluation and the first small check |
 | `topics.py`, `topic_map_template.html` | topic categories, topic scores and the t-SNE map |
+| `data/meta_classes.csv` | hand-assigned mapping from topic to meta-class |

@@ -1,4 +1,5 @@
 """App tests. They run with API calls off, so they can never spend any of the budget."""
+import pandas as pd
 import pytest
 
 pytest.importorskip("streamlit")
@@ -33,9 +34,29 @@ def test_english_to_kannada(at):
 
 def test_class_6_is_never_called_a_translation(at):
     at.sidebar.radio[1].set_value(6).run()
-    assert not at.exception
-    assert "The closest problem in English" in page(at) and "The same problem" not in page(at)
-    assert any("not a translation" in i.value for i in at.info)
+    df, vecs = app.load(app.DATA.stat().st_mtime)
+    seen = {}
+    for i in df.index[(df["class"] == 6) & ~df.needs_figure]:
+        seen.setdefault(app.choose(app.rank(vecs[i], df, vecs, "en"), df.loc[i])[1], i)
+    assert set(seen) == {"topic", "meta"}
+    for kind, i in seen.items():
+        at.selectbox[0].set_value(i).run()
+        assert not at.exception and "The same problem" not in page(at)
+        assert ("Related topic (same area), not a translation" in page(at)) == (kind == "meta")
+        assert any("not a translation" in n.value for n in at.info) == (kind == "topic")
+
+
+def test_choose_order():
+    hits = pd.DataFrame({"pair_id": pd.array([1, 2, 3], "Int64"), "topic": ["Time", "Data", "Fractions"],
+                         "meta_class": ["M", "M", "A"], "score": [0.9, 0.58, 0.5]})
+    row = lambda pair, topic, meta: pd.Series({"pair_id": pair, "topic": topic, "meta_class": meta})
+    pick = lambda *a: (lambda best, kind: (best.name, kind))(*app.choose(hits, row(*a)))
+    assert pick(3, "Time", "M") == (2, "same")  # the printed translation wins even when it ranks last
+    assert pick(pd.NA, "Time", "M") == (0, "topic")
+    assert pick(pd.NA, "Data", "M") == (0, "meta")  # same topic exists but is not similar enough
+    assert pick(pd.NA, "Fractions", "A") == (2, "meta")
+    assert pick(pd.NA, "Maps", "G") == (0, "any")
+    assert app.choose(hits)[1] == "any"
 
 
 def test_word_filter_without_hits(at):
@@ -52,6 +73,6 @@ def test_every_pair_is_found_and_shown_first():
         top1 += hits.iloc[0]["pair_id"] == pair if hits.iloc[0]["pair_id"] is not app.pd.NA else 0
         total += 1
         assert (hits["pair_id"].head(3) == pair).any()
-        shown, same = app.twin_first(hits, pair)
-        assert same and shown.iloc[0]["pair_id"] == pair
+        best, kind = app.choose(hits, df.loc[i])
+        assert kind == "same" and best["pair_id"] == pair
     assert top1 / total > 0.99

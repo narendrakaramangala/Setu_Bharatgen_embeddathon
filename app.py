@@ -12,15 +12,20 @@ import pandas as pd
 import streamlit as st
 
 from embed import api_allowed, calls_left, embed
+from topics import with_topics
 
 DATA = Path(__file__).resolve().parent / "data" / "problems.csv"
 NAMES = {"kn": "Kannada", "en": "English"}
 OTHER = {"kn": "en", "en": "kn"}
+# A same-topic match must be at least this similar. About 95% of Kannada-English pairs on different topics score lower.
+SAME_TOPIC_MIN = 0.60
+NOTES = {"topic": "This is the closest problem on the same topic, not a translation. The story and numbers can be different.",
+         "any": "This is the closest match in our books, not a translation. It may be about something different."}
 
 
 @st.cache_data
 def load(mtime: float) -> tuple[pd.DataFrame, np.ndarray]:
-    df = pd.read_csv(DATA, dtype={"pair_id": "Int64"})
+    df = with_topics(pd.read_csv(DATA, dtype={"pair_id": "Int64"}))
     return df, embed(df["text"].tolist())
 
 
@@ -51,23 +56,34 @@ def card(r, label: str):
         st.caption("This problem uses a picture or table. Look at the page in the book.")
 
 
-def twin_first(hits: pd.DataFrame, pair_id) -> tuple[pd.DataFrame, bool]:
-    """If the book prints its own translation, that always comes first, whatever the similarity says."""
-    is_twin = (hits["pair_id"] == pair_id).fillna(False).astype(bool) if pd.notna(pair_id) else None
-    if is_twin is None or not is_twin.any():
-        return hits, False
-    return pd.concat([hits[is_twin], hits[~is_twin]]), True
+def choose(hits: pd.DataFrame, row=None) -> tuple[pd.Series, str]:
+    """Pick the match to show from ranked hits, and say what kind it is:
+    "same"  the book's own translation, whatever the similarity says
+    "topic" the closest problem on the same topic, if it is similar enough
+    "meta"  otherwise the closest problem in the same meta-class
+    "any"   the closest problem of all: for typed questions, which have no topic, or if the meta-class is empty"""
+    if row is not None:
+        if pd.notna(row["pair_id"]):
+            twin = hits[(hits["pair_id"] == row["pair_id"]).fillna(False).astype(bool)]
+            if len(twin):
+                return twin.iloc[0], "same"
+        topic = hits[(hits["topic"] == row["topic"]) & (hits["score"] >= SAME_TOPIC_MIN)]
+        if len(topic):
+            return topic.iloc[0], "topic"
+        meta = hits[hits["meta_class"] == row["meta_class"]]
+        if len(meta):
+            return meta.iloc[0], "meta"
+    return hits.iloc[0], "any"
 
 
-def show_matches(hits: pd.DataFrame, pair_id, lang: str):
-    hits, same = twin_first(hits, pair_id)
-    best = hits.iloc[0]
-    if same:
-        card(best, f"The same problem in {NAMES[lang]}")
-    else:
-        card(best, f"The closest problem in {NAMES[lang]}")
-        st.info("This is the closest match in our books, not a translation. It may be about something different.")
-    return hits.iloc[1:4]
+def show_matches(hits: pd.DataFrame, lang: str, row=None) -> pd.DataFrame:
+    """Show the chosen match and return the next three most similar problems."""
+    best, kind = choose(hits, row)
+    card(best, {"same": f"The same problem in {NAMES[lang]}",
+                "meta": "Related topic (same area), not a translation"}.get(kind, f"The closest problem in {NAMES[lang]}"))
+    if kind in NOTES:
+        st.info(NOTES[kind])
+    return hits.drop(index=best.name).head(3)
 
 
 def show_practice(more: pd.DataFrame, df: pd.DataFrame, lang: str):
@@ -102,8 +118,8 @@ def main():
         cls = st.radio("Class", classes, format_func=lambda c: f"Class {c}", key=f"class_{lang}")
         figures = st.checkbox("Include problems that need a picture")
         if cls == 6:
-            st.caption("Class 6 problems are only available in Kannada, so you will see the closest English "
-                       "problem from Class 5.")
+            st.caption("Class 6 problems are only available in Kannada, so you will see a similar or related "
+                       "English problem from Class 5.")
 
     target = OTHER[lang]
     browse, ask = st.tabs(["Choose a problem", "Type your own"])
@@ -122,7 +138,7 @@ def main():
             with left:
                 card(row, f"Your problem in {NAMES[lang]}")
             with right:
-                more = show_matches(hits, row["pair_id"], target)
+                more = show_matches(hits, target, row)
             show_practice(more, df, target)
     with ask:
         ready = api_allowed() and calls_left() > 0
@@ -137,7 +153,7 @@ def main():
             except RuntimeError:
                 st.error("The search did not work. Please try again later, or choose a problem from the book.")
             else:
-                show_practice(show_matches(rank(query, df, vecs, target, figures), None, target), df, target)
+                show_practice(show_matches(rank(query, df, vecs, target, figures), target), df, target)
 
 
 if __name__ == "__main__":

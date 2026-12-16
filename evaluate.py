@@ -3,18 +3,23 @@
 Ground truth: the English-Kannada pairs printed in the bilingual Class 5 books.
   en->kn: each English problem against every Kannada problem (Class 5 and Class 6)
   kn->en: each Kannada problem that has a twin against every English problem
-Two baselines use no model: shared numbers, and TF-IDF over characters. Results go to eval/results.md.
+Two baselines use no model: shared numbers, and TF-IDF over characters.
+It also checks the embeddings against the hand-assigned meta-classes: nearest neighbours, and k-means clusters made
+without seeing any labels. Results go to eval/results.md.
 Everything is already in cache/, so this makes no API calls.
 """
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.cluster import KMeans
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics import adjusted_rand_score
 
 from embed import embed
 from extract import numbers
 from preprocess import MODES, mask_numbers
+from topics import META_CLASSES, analyse, md_table, with_topics
 
 ROOT = Path(__file__).resolve().parent
 
@@ -61,6 +66,41 @@ def evaluate(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     return pd.DataFrame(rows), misses
 
 
+def purity(clusters: np.ndarray, labels: np.ndarray) -> float:
+    """Share of problems that carry the most common label of their cluster."""
+    return pd.crosstab(clusters, labels).max(axis=1).sum() / len(labels)
+
+
+def cluster_report(df: pd.DataFrame, vecs: np.ndarray, k: int = 4) -> str:
+    labels = df["meta_class"].to_numpy()
+    runs = [KMeans(k, n_init=10, random_state=s).fit_predict(vecs) for s in range(10)]
+    pur, ari = [purity(r, labels) for r in runs], [adjusted_rand_score(labels, r) for r in runs]
+    rng = np.random.default_rng(0)
+    shuffled = np.mean([purity(runs[0], rng.permutation(labels)) for _ in range(200)])
+    tab = pd.crosstab(runs[0], labels).reindex(columns=META_CLASSES, fill_value=0)
+    rows = [[f"Cluster {i + 1}", *map(int, r), f"{(df['class'][runs[0] == i] == 6).mean():.0%}"]
+            for i, r in zip(tab.index, tab.to_numpy())]
+    return "\n\n".join([
+        f"## K-means clusters (k={k}) against the meta-classes",
+        "K-means ran on the cached vectors and saw no labels. Purity is the share of problems carrying their cluster's "
+        "most common meta-class. The adjusted Rand index (ARI) is 0 for random grouping and 1 for a perfect match.",
+        md_table(["Measure", "Seed 0", "Mean of 10 seeds", "Range", "Shuffled labels"],
+                 [["Purity", f"{pur[0]:.3f}", f"{np.mean(pur):.3f}", f"{min(pur):.3f}–{max(pur):.3f}", f"{shuffled:.3f}"],
+                  ["ARI", f"{ari[0]:.3f}", f"{np.mean(ari):.3f}", f"{min(ari):.3f}–{max(ari):.3f}", "0.000"]]),
+        "Problems per cluster (seed 0):", md_table(["", *META_CLASSES, "From Class 6"], rows)])
+
+
+def meta_report(df: pd.DataFrame, vecs: np.ndarray) -> str:
+    topic, meta = analyse(df, vecs, "topic")[0], analyse(df, vecs, "meta_class")[0]
+    rows = [[a[0], a[1], f"{a[2]:.0%}", f"{a[3]:.0%}", f"{b[2]:.0%}", f"{b[3]:.0%}"]
+            for a, b in zip(topic.itertuples(index=False, name=None), meta.itertuples(index=False, name=None))]
+    return "\n\n".join([
+        "## Nearest problem: same topic, same meta-class",
+        "Labels are assigned by hand from the textbook chapters, not by the model. A problem's own printed translation "
+        "does not count as its nearest. Chance is worked out separately for each test and label.",
+        md_table(["Test", "Problems", "Same topic", "By chance", "Same meta-class", "By chance"], rows)])
+
+
 def report(table: pd.DataFrame, misses: list[str]) -> str:
     out = ["# Evaluation: finding the same problem in the other language", "",
            "| " + " | ".join(table.columns) + " |", "|" + " --- |" * len(table.columns)]
@@ -71,7 +111,9 @@ def report(table: pd.DataFrame, misses: list[str]) -> str:
 
 
 if __name__ == "__main__":
-    text = report(*evaluate(pd.read_csv(ROOT / "data" / "problems.csv", dtype={"pair_id": "Int64"})))
+    problems = with_topics(pd.read_csv(ROOT / "data" / "problems.csv", dtype={"pair_id": "Int64"}))
+    vectors = embed(problems["text"].tolist())
+    text = "\n".join([report(*evaluate(problems)), meta_report(problems, vectors), "", cluster_report(problems, vectors), ""])
     (ROOT / "eval").mkdir(exist_ok=True)
     (ROOT / "eval" / "results.md").write_text(text)
     print(text)

@@ -6,6 +6,7 @@ data/raw/
 # verbatim textbook text: local only until republishing is cleared
 data/*.csv
 data/*.jsonl
+!data/meta_classes.csv
 *.pdf
 *.zip
 Kannada medium textbooks*/
