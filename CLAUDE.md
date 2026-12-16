@@ -16,9 +16,8 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
    python-dotenv, requests, pytest.
 3. **The product never generates text.** It only retrieves and shows existing text.
 4. **Every model call goes through `embed()` in `embed.py`**, so the README can list every call.
-   **Budget: 100 API calls in total**, retries included; `embed.py` enforces it from `logs/api_calls.jsonl`, so
-   never delete that log. New text is only sent when `SETU_ALLOW_API=1` is set; leave it off unless the user says so.
-   Embed only what is needed, in `raw` mode, in one batched `embed()` call.
+   There is no call limit (organisers, 16 Dec 2026: no rate limit for registered users). Calls go out in batches of 64 and
+   are logged in `logs/api_calls.jsonl`; never delete that log. New text is only sent when `SETU_ALLOW_API=1` is set.
 5. **Secrets:** never print, echo, log or commit `PARAM_API_KEY`. `.env` is git-ignored.
 6. **Data:** never invent or machine-translate Kannada text. KTBS PDFs are linked, not
    redistributed (`data/raw/` and `*.pdf` are git-ignored).
@@ -29,6 +28,8 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 8. Everything already embedded must rerun offline from `cache/`.
 
 ## Layout
+- `books.py`: finds the textbook PDFs (Classes 5 to 10) and maps chapters to topics
+- `scale.py`: scaling measurements, written to `scale.md`
 - `embed.py`: `embed(texts)`, which batches, retries, uses the disk cache (`cache/`) and logs calls (`logs/api_calls.jsonl`)
 - `preprocess.py`: `mask_numbers(text, mode)`, where mode is `raw`, `words` or `mask`
 - `sanity.py`: the STEP 3 sanity check on `data/sanity_pairs.csv`
