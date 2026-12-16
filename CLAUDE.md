@@ -1,0 +1,35 @@
+# Setu — Kannada↔English maths word-problem bridge (BharatGen Embeddathon)
+
+For Class 6 students moving from Kannada medium to English medium.
+Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at 6 pm IST on 17 Dec.
+
+## HARD RULES
+
+1. **The product uses ONE model: `param2-embedding`.**
+   - Endpoint: `POST https://api-3cf4b59f.bharatgen.com/v1/embeddings`
+   - Body: `{"model": "param2-embedding", "input": [...list of strings...]}`
+   - Header: `Authorization: Bearer <PARAM_API_KEY>`. The key is read from `.env` with python-dotenv.
+   - Response: OpenAI-style. `data[i].embedding` has 2048 dims. List input (batching) works.
+2. **No other models, ever, not even for testing:** no LLMs, sentence-transformers, other embedding
+   models or re-rankers, no torch, transformers or huggingface, and no local "fallback" model.
+   Allowed libraries: numpy, pandas, scikit-learn (algorithms only), faiss-cpu, pymupdf, streamlit,
+   python-dotenv, requests, pytest.
+3. **The product never generates text.** It only retrieves and shows existing text.
+4. **Every model call goes through `embed()` in `embed.py`**, so the README can list every call.
+5. **Secrets:** never print, echo, log or commit `PARAM_API_KEY`. `.env` is git-ignored.
+6. **Data:** never invent or machine-translate Kannada text. KTBS PDFs are linked, not
+   redistributed (`data/raw/` and `*.pdf` are git-ignored).
+7. The original text is always kept for display. Number masking applies only to the text that gets embedded.
+8. Everything already embedded must rerun offline from `cache/`.
+
+## Layout
+- `embed.py`: `embed(texts)`, which batches, retries, uses the disk cache (`cache/`) and logs calls (`logs/api_calls.jsonl`)
+- `preprocess.py`: `mask_numbers(text, mode)`, where mode is `raw`, `words` or `mask`
+- `sanity.py`: the STEP 3 sanity check on `data/sanity_pairs.csv`
+- `extract.py`, `app.py`, `evaluate.py`: STEPs 4–6
+
+## Run
+Use `/home/kuro/anaconda3/bin/python` (it has numpy, pandas, dotenv, requests and pytest).
+Tests: `python -m pytest -q`.
+
+Work in step order, commit after each step, keep the code small. Stop after STEP 3 for the user's go-ahead.

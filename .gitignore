@@ -1,0 +1,15 @@
+# secrets
+.env
+
+# textbooks and source material: linked, not redistributed
+data/raw/
+*.pdf
+*.zip
+Kannada medium textbooks*/
+Param_Embeddings_Lab_NKC.ipynb
+
+# runtime
+logs/
+__pycache__/
+.pytest_cache/
+.venv/
