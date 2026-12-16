@@ -76,3 +76,28 @@ def test_every_pair_is_found_and_shown_first():
         best, kind = app.choose(hits, df.loc[i])
         assert kind == "same" and best["pair_id"] == pair
     assert top1 / total > 0.99
+
+
+def ask(monkeypatch, at, qid):
+    """Type one of the evaluation questions: they are already embedded, so this needs no API call."""
+    from own_words import load_questions
+    q = load_questions().set_index("qid").loc[qid]
+    monkeypatch.setenv("SETU_ALLOW_API", "1")
+    monkeypatch.setattr("embed.calls_left", lambda: 1)
+    at.sidebar.radio[0].set_value("en" if q["lang"] == "en" else "kn").run()
+    at.text_area[0].set_value(q["query"])
+    at.button[0].click().run()
+    assert not at.exception
+    return at
+
+
+def test_typed_question_shows_close_problems(at, monkeypatch):
+    ask(monkeypatch, at, "q01")
+    assert any("The closest problems in Kannada" in h.value for h in at.subheader)
+    assert any("not translations of yours" in i.value for i in at.info)
+
+
+def test_typed_question_with_nothing_close(at, monkeypatch):
+    ask(monkeypatch, at, "n01")
+    assert any("couldn't find a close problem" in w.value for w in at.warning)
+    assert not any("The closest problems" in h.value for h in at.subheader)

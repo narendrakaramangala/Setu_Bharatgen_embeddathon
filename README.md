@@ -91,6 +91,8 @@ Open `eval/topic_map.html` in a browser for a t-SNE map coloured by meta-class. 
 
 The collection has 175 Class 5 pairs and 250 Class 6 problems in Kannada.
 
+For a typed question, it shows up to three problems with a similarity of at least 0.60, or says it found nothing close.
+
 ## Run it
 
 You need Python 3.10 or newer.
@@ -143,8 +145,8 @@ We made 62 calls in total, all successful, embedding 1,841 texts. The vectors ar
 `cache/` does not contain any textbook wording.
 
 New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...` in `.env` and start the app with
-`SETU_ALLOW_API=1`. `embed.py` stops at 100 calls in total, retries included. The API call
-behind it works, but the typed-question screen itself has not been tried live.
+`SETU_ALLOW_API=1`. `embed.py` stops at 100 calls in total, retries included. It has been
+tested on screen with questions that were already embedded, but not yet with a new one typed live.
 
 ## Known limits
 

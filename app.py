@@ -86,14 +86,24 @@ def show_matches(hits: pd.DataFrame, lang: str, row=None) -> pd.DataFrame:
     return hits.drop(index=best.name).head(3)
 
 
-def show_practice(more: pd.DataFrame, df: pd.DataFrame, lang: str):
-    st.subheader(f"More like this in {NAMES[lang]}")
+def show_practice(more: pd.DataFrame, df: pd.DataFrame, lang: str, title: str = "More like this"):
+    st.subheader(f"{title} in {NAMES[lang]}")
     for _, r in more.iterrows():
         card(r, NAMES[lang])
         twin = df[(df["pair_id"] == r["pair_id"]) & (df["lang"] == OTHER[lang])] if pd.notna(r["pair_id"]) else []
         if len(twin):
             with st.expander(f"See it in {NAMES[OTHER[lang]]}"):
                 card(twin.iloc[0], NAMES[OTHER[lang]])
+
+
+def show_typed(hits: pd.DataFrame, df: pd.DataFrame, lang: str):
+    """Up to three matches for a typed question, or a plain message if nothing is similar enough."""
+    close = hits[hits["score"] >= SAME_TOPIC_MIN].head(3)
+    if close.empty:
+        st.warning("We couldn't find a close problem in our books. Try adding more detail, or choose a problem from the book.")
+        return
+    show_practice(close, df, lang, "The closest problems")
+    st.info("These are similar problems, not translations of yours. The story and numbers can be different.")
 
 
 def main():
@@ -153,7 +163,7 @@ def main():
             except RuntimeError:
                 st.error("The search did not work. Please try again later, or choose a problem from the book.")
             else:
-                show_practice(show_matches(rank(query, df, vecs, target, figures), target), df, target)
+                show_typed(rank(query, df, vecs, target, figures), df, target)
 
 
 if __name__ == "__main__":
