@@ -31,6 +31,7 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 
 ## Layout
 - `books.py`: finds the textbook PDFs (Classes 5 to 10) and maps chapters to topics
+- `get_textbooks.py`: downloads the 24 textbooks from KTBS and NCERT into `textbooks/`, checked by sha256 (PDFs stay git-ignored)
 - `scale.py`: scaling measurements, written to `scale.md`
 - `embed.py`: `embed(texts)`, which batches, retries, uses the disk cache (`cache/`) and logs calls (`logs/api_calls.jsonl`)
 - `preprocess.py`: `mask_numbers(text, mode)`, where mode is `raw`, `words` or `mask`

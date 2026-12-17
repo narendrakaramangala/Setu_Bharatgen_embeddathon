@@ -223,7 +223,14 @@ python -m venv .venv
 ```
 
 **Add the textbooks.** The books are marked "Not to be republished", so neither the PDFs nor the extracted text is in
-this repository. Put them in any folder in the project root with `textbooks` in its name, using these names:
+this repository. Download them from their publishers with
+
+```
+.venv/bin/python get_textbooks.py    # about 0.5 GB, into textbooks/
+```
+
+It checks each file against the copy we used and warns if a publisher has changed one. To add them by hand instead, put
+them in any folder in the project root with `textbooks` in its name, using these names:
 
 | Books | Get them from | File name |
 | --- | --- | --- |
@@ -298,6 +305,7 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 | `nudi.py` | Nudi font codes to Unicode Kannada |
 | `preprocess.py` | the three number modes: unchanged, as words, hidden |
 | `books.py` | finds the textbooks and lists their chapters and topics |
+| `get_textbooks.py` | downloads the 24 textbooks from KTBS and NCERT and checks them |
 | `scale.py`, `scale.md` | scaling measurements |
 | `extract.py` | problems and pairs from the PDFs |
 | `app.py` | the student app |
