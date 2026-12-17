@@ -181,7 +181,7 @@ def test_check_reads_answers(value, unit, typed, ok):
 def test_labels_file_has_every_heading(monkeypatch, tmp_path):
     with open(app.LABELS, encoding="utf-8-sig") as f:
         keys = [r["key"] for r in csv.DictReader(f)]
-    used = {app.TOPIC_NOTE, "Points", "Level", "Streak", "Going well", "Just started", "Read only", "Not started", *app.HINTS.values(), *app.SLIP_NAMES.values(), *app.LABEL.values(), *app.load(app.DATA.stat().st_mtime)[0]["topic"]}
+    used = {app.TOPIC_NOTE, "Points", "Level", "Streak", "Correct", "Wrong", "Skipped", "Going well", "Just started", "Read only", "Not started", *app.HINTS.values(), *app.SLIP_NAMES.values(), *app.LABEL.values(), *app.load(app.DATA.stat().st_mtime)[0]["topic"]}
     used |= {a or b for a, b in re.findall(r"""ui\((?:"([^"]+)"|'([^']+)')\)""", open(app.__file__, encoding="utf-8").read())}
     assert len(keys) == len(set(keys)) and used <= set(keys)
     filled = tmp_path / "labels.csv"
@@ -324,3 +324,70 @@ def test_teacher_sees_chapters(at):
     assert not at.exception and "Added" in at.dataframe[1].value.iloc[0][app.ui("Most frequent mistake")]
     at.selectbox(key="teacher_student").set_value("owl").run()
     assert not at.exception and any(x.value == app.ui("No chapters started yet.") for x in at.info)
+
+
+def press(at, label):
+    next(b for b in at.button if b.label == app.ui(label)).click().run()
+    assert not at.exception
+
+
+def test_pick_test_spreads_chapters_and_prefers_new_problems():
+    df, _ = app.load(app.DATA.stat().st_mtime)
+    pool = app.test_pool(df, 5)
+    assert len(pool) >= 60 and not pool["id"].isin(app.NOT_ALONE).any() and not pool["needs_figure"].any() and pool["pair_id"].notna().all()
+    got = pool.loc[app.pick_test(pool, 5, set(), seed=1)]
+    assert got["chapter"].nunique() == 5 and (got["class"] == 5).all()
+    assert (got["op"] == "").is_monotonic_increasing  # one step first
+    done = {f"book:{i}" for i in pool["id"][:-5]}
+    own = pool[pool["class"] == 5]
+    again = set(app.pick_test(own, 3, {f"book:{i}" for i in own["id"][:-5]}, seed=1))
+    assert again <= set(own.index[-5:]) and done
+    six = app.test_pool(df, 6)
+    first = six.loc[app.pick_test(six, 5, set(), seed=1)]
+    assert len(first) == 5 and (first["class"] == 6).sum() == (six["class"] == 6).sum()
+
+
+def test_take_a_test(at):
+    """One right, one wrong, one skipped, one unreadable then right, one wrong: nothing is said until the end."""
+    df, _ = app.load(app.DATA.stat().st_mtime)
+    join(at)
+    press(at, "Start the test")
+    items = at.session_state["test"]["items"]
+    assert len(items) == 5
+    def reply(text):
+        next(x for x in at.text_input if str(x.key).startswith("answer_test")).set_value(text)
+        press(at, "Next")
+    right = [app.pretty(app.worked_answer(df.at[i, "text"], app.route(df.at[i, "topic"]))) for i in items]
+    reply(right[0])
+    assert not at.success and len(at.session_state["test"]["log"]) == 1 and progress.events("fox")["action"].ne("attempt").all()
+    reply("987654321")
+    assert not at.warning and len(at.session_state["test"]["log"]) == 2
+    press(at, "Skip this question")
+    reply("no idea")
+    assert len(at.session_state["test"]["log"]) == 3 and any("Write your answer" in i.value for i in at.info)
+    reply(right[3])
+    reply("987654321")
+    assert [m.value for m in at.metric if m.label in map(app.ui, ("Correct", "Wrong", "Skipped"))] == ["2 / 5", "2", "1"]
+    assert any(h.value == app.ui("What to work on") for h in at.subheader)
+    assert all(at.session_state["tries"][f"book:{df.at[i, 'id']}"]["shown"] for i in items)
+    ev = progress.events("fox")
+    assert (ev["action"] == "attempt").sum() == 4 and (ev["action"] == "test").sum() == 1
+    at.run()
+    assert (progress.events("fox")["action"] == "test").sum() == 1
+    press(at, "Take another test")
+    assert any(b.label == app.ui("Start the test") for b in at.button)
+
+
+def test_stopping_keeps_the_answers_but_gives_no_score(at):
+    join(at)
+    press(at, "Start the test")
+    next(x for x in at.text_input if str(x.key).startswith("answer_test")).set_value("987654321")
+    press(at, "Next")
+    press(at, "Stop the test")
+    assert "test" not in at.session_state and list(progress.events("fox")["action"]).count("attempt") == 1
+    assert progress.class_table(progress.events(), ["fox"])[0]["last_test"] == ""
+
+
+def test_no_test_for_classes_without_checkable_problems(at):
+    at.sidebar.selectbox[1].set_value(9).run()
+    assert not at.exception and not any(b.label == app.ui("Start the test") for b in at.button)

@@ -56,8 +56,8 @@ def events(name: str | None = None) -> pd.DataFrame:
 
 
 def record(name: str, problem_id: str, topic: str, action: str, correct: bool | None = None, attempt_no: int | None = None,
-           slip_code: str | None = None, now: datetime | None = None) -> bool:
-    """Store one event. False if this one was already earned, so reloading or repeating a problem gives nothing."""
+           slip_code: str | None = None, now: datetime | None = None, score: int | None = None) -> bool:
+    """Store one event; for a finished test, `score` goes in the `correct` column. False if this one was already earned, so reloading or repeating a problem gives nothing."""
     now = now or datetime.now()
     with closing(connect()) as db, db:
         if action in DAILY | ONCE:
@@ -66,7 +66,7 @@ def record(name: str, problem_id: str, topic: str, action: str, correct: bool | 
                           (name, problem_id, action, day)).fetchone():
                 return False
         db.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                   (name, now.isoformat(timespec="seconds"), problem_id, topic, action, None if correct is None else int(correct), attempt_no, slip_code))
+                   (name, now.isoformat(timespec="seconds"), problem_id, topic, action, score if correct is None else int(correct), attempt_no, slip_code))
     return True
 
 
@@ -79,6 +79,11 @@ def record_attempt(name: str, problem_id: str, topic: str, correct: bool, attemp
         record(name, problem_id, topic, "first_try_correct" if attempt_no == 1 else "correct_after_hint", now=now)
         if attempt_no > 1 and slip_before and slip_before != "UNKNOWN":
             record(name, problem_id, topic, "fixed_slip_bonus", now=now)
+
+
+def record_test(name: str, right: int, total: int, now: datetime | None = None):
+    """A finished test. It earns nothing itself: its answers were recorded one by one."""
+    record(name, "", "", "test", attempt_no=total, slip_code=None, now=now, score=right)
 
 
 def points(ev: pd.DataFrame) -> int:
@@ -118,8 +123,8 @@ def class_table(ev: pd.DataFrame, names: list[str]) -> list[dict]:
     out = []
     for n in names:
         mine = ev[ev["nickname"] == n]
-        tries = mine[mine["action"] == "attempt"]
-        out.append({"nickname": n, "attempts": len(tries), "accuracy": float(tries["correct"].mean()) if len(tries) else None,
+        tries, tests = mine[mine["action"] == "attempt"], mine[mine["action"] == "test"]
+        out.append({"nickname": n, "last_test": f"{int(tests['correct'].iloc[-1])} / {int(tests['attempt_no'].iloc[-1])}" if len(tests) else "", "attempts": len(tries), "accuracy": float(tries["correct"].mean()) if len(tries) else None,
                     "slip": top_slip(tries["slip_code"]), "stars": stars(mine)})
     return out
 

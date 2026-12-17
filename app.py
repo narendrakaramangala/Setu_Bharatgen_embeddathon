@@ -9,6 +9,7 @@ mistake by fixed rules, and param2-embedding picks the pre-written sentence. pro
 Headings come from data/ui_labels_kn.csv where a Kannada text has been filled in, and are in English otherwise.
 """
 import hashlib
+import random
 import re
 from collections import Counter
 from html import escape
@@ -43,6 +44,9 @@ SLIP_NAMES = {"ADD_FOR_MUL": "Added instead of multiplying", "MUL_FOR_ADD": "Mul
               "MUL_FOR_DIV": "Multiplied instead of dividing", "DIV_FOR_MUL": "Divided instead of multiplying",
               "PLACE_VALUE": "Ten times too big or too small", "UNIT_MISS": "Wrong or missing unit",
               "ORDER_SWAP": "Numbers in the wrong order", "UNKNOWN": "Other mistakes"}
+# Solvable, but not a fair test question: these lean on the text around them in the book, or have more than one answer.
+NOT_ALONE = {33, 35, 183, 191, 193, 195, 249, 331, 333, 335, 343}
+MIN_TEST = 3
 LEVEL_GAP = 1  # a problem that is not a translation must be at most this many classes away
 TOPIC_NOTE = "This is the closest problem on the same topic, not a translation. The story and numbers can be different."
 
@@ -181,17 +185,24 @@ def tries(pid: str) -> dict:
                                                                     "unread": False, "child": None})
 
 
+def judge(typed: str, r: Result, numbers) -> tuple[bool, str | None, Result | None] | None:
+    """Whether a typed answer is right, which slip it shows, and how it was read. None if it is not an answer."""
+    child, ok = parse_answer(typed), check(r, typed)
+    if ok is None and (child is None or not hasattr(r.value, "denominator") or isinstance(r.value, bool)):
+        return None
+    return bool(ok), None if ok else detect_slip(numbers, r, child) if child else "UNKNOWN", child
+
+
 def submit(box: str, pid: str, r: Result, numbers, about: dict):
     """Judge one answer: runs when the student presses Check."""
     t, typed = tries(pid), st.session_state.get(box, "").strip()
     if not typed or t["solved"] or t["shown"] or typed == t["last"]:
         return
-    child, ok = parse_answer(typed), check(r, typed)
-    if ok is None and (child is None or not hasattr(r.value, "denominator") or isinstance(r.value, bool)):
+    judged, before = judge(typed, r, numbers), t["slip"]
+    if judged is None:
         t["unread"] = True  # not an answer, so it does not count
         return
-    ok, before = bool(ok), t["slip"]
-    slip = None if ok else detect_slip(numbers, r, child) if child else "UNKNOWN"
+    ok, slip, child = judged
     t.update(unread=False, last=typed, slip=slip, solved=ok, wrong=t["wrong"] + (not ok), child=child)
     n = t["count"] = t.get("count", 0) + 1
     st.session_state.setdefault("session", []).append(about | {"pid": pid, "slip": slip, "values": values_for(numbers, r, child)})
@@ -352,9 +363,15 @@ def show_summary(df: pd.DataFrame, vecs: np.ndarray):
         return
     slips = [x["slip"] for x in session if x["slip"]]
     st.write(f"{ui('Answers')}: {len(session)} · {ui('Correct')}: {len(session) - len(slips)}")
-    if not slips:
+    if slips:
+        show_mistakes(session, df, vecs)
+    else:
         st.success(ui("No mistakes in this session."))
-        return
+
+
+def show_mistakes(session: list[dict], df: pd.DataFrame, vecs: np.ndarray):
+    """Counts of each mistake, advice on the most frequent one, and two problems to practise."""
+    slips = [x["slip"] for x in session if x["slip"]]
     st.table(pd.DataFrame([{ui("Mistake"): ui(SLIP_NAMES[s]), ui("Times"): n} for s, n in Counter(slips).most_common()]).set_index(ui("Mistake")))
     top = progress.top_slip(slips)
     last = [x for x in session if x["slip"] == top][-1]
@@ -367,6 +384,146 @@ def show_summary(df: pd.DataFrame, vecs: np.ndarray):
         show_practice(df.loc[twins], df, "kn", ui("Practise these next"))
 
 
+def test_pool(df: pd.DataFrame, cls: int) -> pd.DataFrame:
+    """Problems that can be used in a test: the app can check the answer, there is a printed Kannada version, no picture
+    is needed, and the class is the student's or one next to it."""
+    ops = solvable(DATA.stat().st_mtime)
+    pool = df.loc[ops.index].assign(op=ops, gap=(df.loc[ops.index, "class"] - cls).abs())
+    return pool[pool["pair_id"].notna() & ~pool["needs_figure"] & ~pool["id"].isin(NOT_ALONE) & (pool["gap"] <= LEVEL_GAP)]
+
+
+def pick_test(pool: pd.DataFrame, n: int, done: set[str], seed=None) -> list[int]:
+    """n problems: own class first, then ones not solved before, spread over the chapters. One-step problems come first."""
+    pool = pool.sample(frac=1, random_state=seed)
+    pool = pool.assign(done=("book:" + pool["id"].astype(str)).isin(done))
+    pool["turn"] = pool.groupby(["gap", "done", "chapter"]).cumcount()
+    chosen = pool.sort_values(["gap", "done", "turn"], kind="stable").head(n)
+    return chosen.assign(steps=chosen["op"] == "").sort_values("steps", kind="stable").index.tolist()
+
+
+def start_test(pool: pd.DataFrame, n: int):
+    done = {pid for pid, t in st.session_state.get("tries", {}).items() if t["solved"] or t["shown"]}
+    if player := st.session_state.get("player"):
+        ev = progress.events(player)
+        done |= set(ev.loc[(ev["action"] == "attempt") & (ev["correct"] == 1), "problem_id"])
+    st.session_state["test"] = {"items": pick_test(pool, n, done), "log": [], "unread": False, "id": random.randrange(10**9)}
+
+
+def answer_test(df: pd.DataFrame, vecs: np.ndarray, box: str, skip: bool = False):
+    """Store the answer to the current test question and move on. Nothing is said about it until the end."""
+    test = st.session_state["test"]
+    i = test["items"][len(test["log"])]
+    row, typed = df.loc[i], st.session_state.get(box, "").strip()
+    case = route(row["topic"])
+    r = worked_answer(row["text"], case)
+    numbers = operands(row["text"], case, r)
+    judged = None if skip else judge(typed, r, numbers)
+    test["unread"] = judged is None and not skip
+    if test["unread"]:
+        return
+    ok, slip, child = judged or (False, None, None)
+    pid = f"book:{row['id']}"
+    entry = {"row": i, "pid": pid, "typed": "" if skip else typed, "ok": ok, "slip": slip, "topic": row["topic"], "class": int(row["class"]),
+             "op": operation(*numbers, r.value, r.note) if numbers else None, "query": vecs[i], "contexts": contexts(row["text"]),
+             "working": working(numbers, r) or pretty(r), "values": values_for(numbers, r, child)}
+    test["log"].append(entry)
+    if len(test["log"]) == len(test["items"]):
+        count_test()
+        for x in test["log"]:
+            tries(x["pid"])["shown"] = True  # skipped ones too: the summary shows their answers
+        if player := st.session_state.get("player"):
+            progress.record_test(player, sum(x["ok"] for x in test["log"]), len(test["log"]))
+
+
+def count_test():
+    """Add the test's answers to the session and the points. Done once, at the end: the points would give each result away."""
+    for x in st.session_state["test"]["log"]:
+        if x["typed"]:
+            st.session_state.setdefault("session", []).append(x)
+            if player := st.session_state.get("player"):
+                progress.record_attempt(player, x["pid"], x["topic"], x["ok"], 1, x["slip"])
+            tries(x["pid"])["shown"] = True  # already answered, so the answer box for this problem is closed
+
+
+def stop_test():
+    """Leave before the end. The answers given so far still count, but there is no test score."""
+    count_test()
+    end_test()
+
+
+def end_test():
+    st.session_state.pop("test", None)
+
+
+def show_test(df: pd.DataFrame, vecs: np.ndarray, cls: int):
+    test = st.session_state.get("test")
+    if not test:
+        pool = test_pool(df, cls)
+        if len(pool) < MIN_TEST:
+            st.info(ui("There are not enough problems with answers we can check for this class. Choose Class 5 or 6 for a test."))
+            return
+        st.write(ui("Answer the questions one by one. You will see your result and the answers at the end."))
+        chapter = st.selectbox(ui("Chapter"), ["", *sorted(pool["chapter"].unique())], format_func=lambda c: c or ui("All chapters"), key=f"test_chapter_{cls}")
+        pool = pool[pool["chapter"] == chapter] if chapter else pool
+        n = st.radio(ui("Number of questions"), [5, 10], horizontal=True, key="test_size")
+        if len(pool) < n:
+            st.caption(f"{ui('Questions available:')} {len(pool)}")
+        if (pool["gap"] > 0).any() and (pool["gap"] == 0).sum() < n:
+            st.caption(ui("Some questions come from the class next to yours."))
+        st.button(ui("Start the test"), type="primary", on_click=start_test, args=(pool, n))
+    elif len(test["log"]) < len(test["items"]):
+        at, total = len(test["log"]), len(test["items"])
+        row = df.loc[test["items"][at]]
+        st.progress(at / total, text=f"{ui('Question')} {at + 1} / {total}")
+        left, right = st.columns([3, 2])
+        with left:
+            card(kannada_of(row, df), ui("The same problem in Kannada"), "setu-big")
+            box = f"answer_test_{test['id']}_{at}"
+            with st.form(f"test_{test['id']}_{at}"):
+                st.text_input(ui("Your answer"), key=box, max_chars=60)
+                st.form_submit_button(ui("Next"), type="primary", on_click=answer_test, args=(df, vecs, box))
+            if test["unread"]:
+                st.info(ui("Write your answer as a number. Add the unit if there is one."))
+            st.button(ui("Skip this question"), on_click=answer_test, args=(df, vecs, box, True))
+        with right:
+            card(row, ui("Your problem in English"), "setu-small")
+        st.button(ui("Stop the test"), on_click=stop_test)
+    else:
+        show_test_result(test["log"], df, vecs)
+
+
+def kannada_of(row, df: pd.DataFrame) -> pd.Series:
+    return df[(df["pair_id"] == row["pair_id"]) & (df["lang"] == "kn")].iloc[0]
+
+
+def show_test_result(log: list[dict], df: pd.DataFrame, vecs: np.ndarray):
+    right, total = sum(x["ok"] for x in log), len(log)
+    st.subheader(ui("Test summary"))
+    for spot, name, value in zip(st.columns(3), ("Correct", "Wrong", "Skipped"),
+                                 (f"{right} / {total}", sum(bool(x["slip"]) for x in log), sum(not x["typed"] for x in log))):
+        spot.metric(ui(name), value)
+    st.progress(right / total)
+    chapters = pd.DataFrame([{"c": df.at[x["row"], "chapter"], "ok": x["ok"]} for x in log]).groupby("c", sort=False)["ok"].agg(["sum", "size"])
+    st.table(pd.DataFrame({ui("Chapter"): chapters.index, ui("Correct"): [f"{a} / {b}" for a, b in chapters.to_numpy()]}).set_index(ui("Chapter")))
+    st.subheader(ui("Your answers"))
+    for n, x in enumerate(log, 1):
+        row = df.loc[x["row"]]
+        mark = "✅" if x["ok"] else "❌" if x["typed"] else "➖"
+        with st.expander(f"{mark} {ui('Question')} {n}: {x['working'] if x['ok'] else ui(SLIP_NAMES[x['slip']]) if x['slip'] else ui('Skipped')}"):
+            card(kannada_of(row, df), ui("Kannada"))
+            card(row, ui("English"), "setu-small")
+            if x["typed"]:
+                st.text(f"{ui('Your answer')}: {x['typed']}")
+            st.markdown(f"**{x['working']}**")
+            if x["slip"] and x["slip"] != "UNKNOWN":
+                sentence(x["slip"], "attempt", x["query"], x["values"], x["contexts"])
+    st.caption(ui("Our answer is worked out by fixed rules, not taken from the book. It can be wrong, so ask your teacher if you are not sure."))
+    if any(x["slip"] for x in log):
+        st.subheader(ui("What to work on"))
+        show_mistakes([x for x in log if x["typed"]], df, vecs)
+    st.button(ui("Take another test"), type="primary", on_click=end_test)
+
+
 def show_teacher(df: pd.DataFrame):
     names = progress.players()
     if not names:
@@ -377,6 +534,7 @@ def show_teacher(df: pd.DataFrame):
     st.dataframe(pd.DataFrame([{ui("Nickname"): r["nickname"], ui("Answers"): r["attempts"],
                                 ui("Accuracy"): "" if r["accuracy"] is None else f"{r['accuracy']:.0%}",
                                 ui("Most frequent mistake"): ui(SLIP_NAMES[r["slip"]]) if r["slip"] else "",
+                                ui("Last test"): r["last_test"],
                                 **{f"⭐ {ui(t)}": r["stars"].get(t, 0) for t in topics}} for r in rows]), hide_index=True)
     st.caption(ui("Accuracy is the share of all answers that were right, including second tries."))
     show_chapters(df, names)
@@ -431,7 +589,7 @@ def new_player():
 
 
 def new_session():
-    for k in ("tries", "session", "seen"):
+    for k in ("tries", "session", "seen", "test"):
         st.session_state.pop(k, None)
     for k in [k for k in st.session_state if str(k).startswith("answer_")]:
         del st.session_state[k]
@@ -509,7 +667,7 @@ def main():
     else:
         st.header(ui("Practise reading English"))
         st.write(ui("Read a problem in Kannada, then see it in English."))
-    browse, ask, summary, teacher = st.tabs([ui("Choose a problem"), ui("Type your own"), ui("Session summary"), ui("Teacher")])
+    browse, ask, exam, summary, teacher = st.tabs([ui("Choose a problem"), ui("Type your own"), ui("Take a test"), ui("Session summary"), ui("Teacher")])
     with browse:
         pool = df[(df["lang"] == lang) & (df["class"] == cls) & (figures | ~df["needs_figure"])]
         words = st.text_input(ui("Find problems with these words (optional)"), key=f"words_{lang}")
@@ -545,6 +703,8 @@ def main():
         asked = st.session_state.get("asked", "")
         if ready and asked.strip():
             show_asked(asked, df, vecs, figures)
+    with exam:
+        show_test(df, vecs, cls)
     with summary:
         show_summary(df, vecs)
     with teacher:

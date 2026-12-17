@@ -140,7 +140,11 @@ the rules recognise the mistake, a sentence about it. A second wrong answer adds
   recognised mistake 3 more, practising English 2. Reading counts once a day per problem, and the bonuses once per problem. Every 50 points is a
   level, and 5 different problems right in a topic earn a star.
 - **Session summary** names the most frequent mistake and offers two problems with the same topic and operation, or the same operation from another topic if there are too few.
-- **Teacher tab** lists each nickname's answers, accuracy, most frequent mistake and stars. Below that, a progress bar for each chapter adds up
+- **Take a test** gives 5 or 10 questions one at a time, from one chapter or spread over all of them, and says nothing about the answers until the end.
+  Questions the student has not solved before come first. The summary shows the score, results by chapter, each question with its working, the
+  mistakes, and two problems to practise. There are 66 suitable problems in Class 5 and 2 in Class 6, so a Class 6 test also uses Class 5 problems,
+  and there is no test for Classes 7 to 10.
+- **Teacher tab** lists each nickname's answers, accuracy, most frequent mistake, last test score and stars. Below that, a progress bar for each chapter adds up
   all sessions, for the whole group or one student: problems solved out of those the app can check. A chapter is flagged "Needs attention"
   when fewer than half of a student's last 5 answers are right, after at least 3. Only 12 chapters have checkable problems, 9 of them in Class 5; for the rest the
   table shows only how many problems were read. There is no login, so anyone using this copy of the app can open it.

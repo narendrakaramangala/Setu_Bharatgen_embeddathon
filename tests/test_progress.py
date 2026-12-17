@@ -125,3 +125,12 @@ def test_chapters_add_up_over_sessions_and_the_flag_clears():
                                            ([0, 0, 0, 1, 1, 1], "Going well"), ([1, 1, 1, 0, 0, 0], "Needs attention")])
 def test_status(right, status):
     assert pg.status(right) == status
+
+
+def test_a_finished_test_is_stored_but_earns_nothing():
+    pg.add_player("fox")
+    pg.record_attempt("fox", "1", "Time", True, 1, now=DAY)
+    before = earned()
+    pg.record_test("fox", 3, 5, now=DAY)
+    row = pg.class_table(pg.events(), ["fox"])[0]
+    assert earned() == before and row["last_test"] == "3 / 5" and row["attempts"] == 1 and row["accuracy"] == 1
