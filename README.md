@@ -270,7 +270,7 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 | `scale.py` | 192 problem texts, 20 questions and one book, to time them | yes, about 25; none to rewrite the report |
 | `sanity.py` | 24 of the pairs, in three number modes | no, cached |
 
-We made 192 calls in total: 188 succeeded, sending 5,829 texts, and 4 timed out and were sent again; repeats sent only to measure speed and the 80 texts of the retyping test are included. Every call is logged.
+We made 193 calls in total: 189 succeeded, sending 5,830 texts, and 4 timed out and were sent again; repeats sent only to measure speed and the 80 texts of the retyping test are included. Every call is logged.
 The vectors are stored by a hash of the text, so `cache/` does not contain any textbook wording.
 
 New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...` in `.env` and start the app with
