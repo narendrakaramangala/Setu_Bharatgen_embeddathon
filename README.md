@@ -152,8 +152,9 @@ the rules recognise the mistake, a sentence about it. A second wrong answer adds
 Progress is in `data/progress.db` on the computer that runs the app, and git ignores it. It holds nicknames, times, problem numbers and results. It does not
 hold typed questions or answers. The app asks students not to use their real name, but cannot check.
 
-To write the Kannada feedback, fill in `text_kn` in the bank, keeping placeholders such as `{a}` as they are, and run
-`SETU_ALLOW_API=1 python feedback.py` (one call). Without that step the app still shows the Kannada, ranked by the English text.
+Each sentence is shown in Kannada with the English below it. To change the Kannada, edit `text_kn` in the bank, keeping placeholders
+such as `{a}` as they are, and run `SETU_ALLOW_API=1 python feedback.py` (one call). Without that step the app still shows the new
+Kannada, ranked by the English text.
 
 ## Scaling and feasibility
 
@@ -260,9 +261,12 @@ Then:
 None of these needs an API key or a network connection: every vector is already in `cache/`. This relies on the same
 editions of the PDFs, because the cache is looked up by exact text.
 
-**Kannada headings.** The app's headings and messages are in English until their Kannada is filled in. Open `data/ui_labels_kn.csv`:
-`key` is the English text, and `kn` is where its Kannada goes. Leave `key` as it is, and save the file as UTF-8. The app picks up changes when
-the page is reloaded. Nothing in the file is machine-translated.
+**Kannada headings.** The app's headings and messages are in Kannada, from `data/ui_labels_kn.csv`: `key` is the English text and
+`kn` its Kannada. To change one, edit `kn`, leave `key` as it is, and save the file as UTF-8; the app picks up changes when the page is
+reloaded. An empty `kn` falls back to the English.
+
+The Kannada of the app's own headings, messages and 38 feedback sentences was drafted by an AI assistant (Claude) and approved
+by the author. It has not yet been reviewed line by line by a Kannada teacher. The textbook problems are not affected: they are always shown exactly as printed.
 
 ## Every model call
 
@@ -281,7 +285,7 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 | `scale.py` | 192 problem texts, 20 questions and one book, to time them | yes, about 25; none to rewrite the report |
 | `sanity.py` | 24 of the pairs, in three number modes | no, cached |
 
-We made 193 calls in total: 189 succeeded, sending 5,830 texts, and 4 timed out and were sent again; repeats sent only to measure speed and the 80 texts of the retyping test are included. Every call is logged.
+We made 194 calls in total: 190 succeeded, sending 5,868 texts, and 4 timed out and were sent again; repeats sent only to measure speed and the 80 texts of the retyping test are included. Every call is logged.
 The vectors are stored by a hash of the text, so `cache/` does not contain any textbook wording.
 
 New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...` in `.env` and start the app with
@@ -295,7 +299,8 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 - English questions made up mostly of symbols are left out, so a few real twins are missing.
 - A few entries carry a stray heading or sentence from the page around them.
 - Problems that need a picture are hidden unless the student asks for them.
-- The app's own headings are in English until the Kannada ones are filled in.
+- The Kannada of the app's own headings and feedback was drafted by an AI assistant and approved by the author, but not yet
+  reviewed by a Kannada teacher. Chapter names and units in answers (kg, km) stay in English.
 
 ## Files
 
@@ -317,5 +322,5 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 | `check_answers.py`, `data/solver_key.csv` | the solver check and its reference answers (ids and answers only) |
 | `feedback.py`, `data/feedback_bank.csv` | names the mistake by rules, and picks the sentence |
 | `progress.py` | points, streaks and stars in a local SQLite file |
-| `data/ui_labels_kn.csv` | the app's headings in Kannada, to be filled in by a person |
+| `data/ui_labels_kn.csv` | the app's headings and messages in Kannada |
 | `data/meta_classes.csv` | hand-assigned mapping from topic to meta-class |

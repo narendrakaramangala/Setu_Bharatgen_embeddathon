@@ -1,174 +1,174 @@
-key,kn
-This problem uses a picture or table. Look at the page in the book.,
+﻿key,kn
+This problem uses a picture or table. Look at the page in the book.,ಈ ಸಮಸ್ಯೆಯಲ್ಲಿ ಚಿತ್ರ ಅಥವಾ ಕೋಷ್ಟಕ ಇದೆ. ಪುಸ್ತಕದ ಪುಟವನ್ನು ನೋಡಿ.
 Your answer,ನಿಮ್ಮ ಉತ್ತರ
-Check,
+Check,ಪರಿಶೀಲಿಸಿ
 ✓ Correct!,✓ ಸರಿ!
-Write your answer as a number. Add the unit if there is one.,
+Write your answer as a number. Add the unit if there is one.,ಉತ್ತರವನ್ನು ಸಂಖ್ಯೆಯಲ್ಲಿ ಬರೆಯಿರಿ. ಏಕಮಾನ ಇದ್ದರೆ ಅದನ್ನೂ ಬರೆಯಿರಿ.
 Check it once more,ಮತ್ತೊಮ್ಮೆ ಪರಿಶೀಲಿಸಿ
 Show the answer,ಉತ್ತರ ನೋಡಿ
-"Our answer is worked out by fixed rules, not taken from the book. It can be wrong, so ask your teacher if you are not sure.",
-No Kannada problem at this level yet,
-"We couldn't find a close problem in our books. Try adding more detail, or choose a problem from the book.",
-The same problem in Kannada,
-"Similar problem in Kannada, not a translation",
-Your problem in English,
-We found your problem in the book:,
-"More problems like this, in Kannada",
-No English problem at this level yet,
-See it in English,
-See it in Kannada,
-The closest problems in English,
-The closest problems in Kannada,
-We couldn't find a close problem in English.,
-We couldn't find a close problem in Kannada.,
-"These are similar problems, not translations of yours. The story and numbers can be different.",
-Answer a problem first. Your summary will appear here.,
-Answers,
-Correct,
-No mistakes in this session.,
-Mistake,
-Times,
-Practise these next,
-No nicknames yet.,
-Nickname,
-Accuracy,
-Most frequent mistake,
-"Accuracy is the share of all answers that were right, including second tries.",
-No nickname,
-Add a nickname,
-New nickname,
-Make one up. Do not use your real name.,
-Add,
-Star shelf,
-Five right answers in a topic earn a star.,
-Detected language:,
-We could not tell which language this is.,
-"The search did not work. Please try again later, or choose a problem from the book.",
-My problem is in,
-Practise reading English,
-Class,
-Include problems that need a picture,
-"Choose or paste an English maths problem, and read it in Kannada first.",
-"Read a problem in Kannada, then see it in English.",
-Choose a problem,
-Type your own,
-Session summary,
-Teacher,
-Find problems with these words (optional),
-No problems have all of those words. Try fewer words.,
-Problem,
-Your problem in Kannada,
-More like this in English,
-More like this in Kannada,
-Typing your own problem is switched off for now. Please choose a problem from the book instead.,
-Your question,
-Paste the English problem from your book or homework,
-Type or paste your Kannada problem,
-Find it in Kannada,
-Find the closest problem,
-Kannada,
-English,
-Romanised Kannada,
-Hint: add. Put the two amounts together.,
-"Hint: subtract. Find what is left, or how many more.",
-Hint: multiply. The same amount is repeated.,
-Hint: divide. Split the whole into equal parts.,
-Hint: read the problem once more. Underline each number and what is asked.,
-Added instead of multiplying,
-Multiplied instead of adding,
-Subtracted instead of adding,
-Added instead of subtracting,
-Multiplied instead of dividing,
-Divided instead of multiplying,
-Ten times too big or too small,
-Wrong or missing unit,
-Numbers in the wrong order,
-Other mistakes,
-"This is the closest problem on the same topic, not a translation. The story and numbers can be different.",
-Points,
-Level,
-Streak,
-The same problem in English,
-The closest problem in English,
-"Related topic (same area), not a translation",
-Adding and subtracting,
-Angles and constructions,
-Coordinate geometry,
-Data,
-Decimals,
-Expressions and equations,
-"Factors, multiples, primes",
-Fractions,
-"Length, weight, capacity",
-Maps,
-Multiplying and dividing,
-Negative numbers,
-Numbers and patterns,
-Perimeter and area,
-"Powers, roots, real numbers",
-Probability,
-Proofs and modelling,
-Ratio and percentage,
-Shapes and symmetry,
-Surface area and volume,
-Time,
-"Triangles, quadrilaterals, circles",
-Trigonometry,
-quarter turns of 90°,
-"start, then add and take away in order",
-year minus age,
-proportion,
-changed the unit,
-added,
-total ÷ number of shares,
-worked out the written sum,
-went forward,
-went back,
-divides both,
-common factors,
-lowest common multiple,
-perimeter minus the other two sides,
-highest common factor,
-Progress by chapter,
-Student,
-All students,
-No chapters started yet.,
-Chapter,
-Progress,
-Solved,
-Problems read,
-Status,
-Needs attention,
-Going well,
-Just started,
-Read only,
-Not started,
-"Counts every session so far. The bar shows the problems solved out of those whose answers the app can check; it is empty for a chapter with none. A chapter needs attention when fewer than half of a student's last 5 answers are right, after at least 3 answers.",
-"For all students, the numbers of everyone who used that class are added together.",
-There are not enough problems with answers we can check for this class. Choose Class 5 or 6 for a test.,
-Answer the questions one by one. You will see your result and the answers at the end.,
-All chapters,
-Number of questions,
-Questions available:,
-Some questions come from the class next to yours.,
-Start the test,
-Question,
-Next,
-Skip this question,
-Stop the test,
-Test summary,
-Your answers,
-Skipped,
-What to work on,
-Take another test,
-Last test,
-Take a test,
-Wrong,
-bilingual book,
-NCERT English book,
-English-medium book,
-Kannada-medium book,
-maths,
-Part,
-PDF page,
-Right answers,
+"Our answer is worked out by fixed rules, not taken from the book. It can be wrong, so ask your teacher if you are not sure.","ಈ ಉತ್ತರವನ್ನು ನಿಗದಿತ ನಿಯಮಗಳಿಂದ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ, ಪುಸ್ತಕದಿಂದ ತೆಗೆದುಕೊಂಡಿಲ್ಲ. ಇದು ತಪ್ಪಾಗಿರಬಹುದು. ಅನುಮಾನವಿದ್ದರೆ ನಿಮ್ಮ ಶಿಕ್ಷಕರನ್ನು ಕೇಳಿ."
+No Kannada problem at this level yet,ಈ ಹಂತಕ್ಕೆ ಸರಿಹೊಂದುವ ಕನ್ನಡ ಸಮಸ್ಯೆ ಇನ್ನೂ ಇಲ್ಲ
+"We couldn't find a close problem in our books. Try adding more detail, or choose a problem from the book.","ನಮ್ಮ ಪುಸ್ತಕಗಳಲ್ಲಿ ಇದಕ್ಕೆ ಹತ್ತಿರದ ಸಮಸ್ಯೆ ಸಿಗಲಿಲ್ಲ. ಇನ್ನಷ್ಟು ವಿವರ ಸೇರಿಸಿ, ಅಥವಾ ಪುಸ್ತಕದಿಂದ ಒಂದು ಸಮಸ್ಯೆಯನ್ನು ಆರಿಸಿ."
+The same problem in Kannada,ಇದೇ ಸಮಸ್ಯೆ ಕನ್ನಡದಲ್ಲಿ
+"Similar problem in Kannada, not a translation","ಕನ್ನಡದಲ್ಲಿ ಇದೇ ರೀತಿಯ ಸಮಸ್ಯೆ, ಅನುವಾದವಲ್ಲ"
+Your problem in English,ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಸಮಸ್ಯೆ
+We found your problem in the book:,ನಿಮ್ಮ ಸಮಸ್ಯೆ ಪುಸ್ತಕದಲ್ಲಿ ಸಿಕ್ಕಿತು:
+"More problems like this, in Kannada","ಇದೇ ರೀತಿಯ ಇನ್ನಷ್ಟು ಸಮಸ್ಯೆಗಳು, ಕನ್ನಡದಲ್ಲಿ"
+No English problem at this level yet,ಈ ಹಂತಕ್ಕೆ ಸರಿಹೊಂದುವ ಇಂಗ್ಲಿಷ್ ಸಮಸ್ಯೆ ಇನ್ನೂ ಇಲ್ಲ
+See it in English,ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ನೋಡಿ
+See it in Kannada,ಕನ್ನಡದಲ್ಲಿ ನೋಡಿ
+The closest problems in English,ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಅತ್ಯಂತ ಹತ್ತಿರದ ಸಮಸ್ಯೆಗಳು
+The closest problems in Kannada,ಕನ್ನಡದಲ್ಲಿ ಅತ್ಯಂತ ಹತ್ತಿರದ ಸಮಸ್ಯೆಗಳು
+We couldn't find a close problem in English.,ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಹತ್ತಿರದ ಸಮಸ್ಯೆ ಸಿಗಲಿಲ್ಲ.
+We couldn't find a close problem in Kannada.,ಕನ್ನಡದಲ್ಲಿ ಹತ್ತಿರದ ಸಮಸ್ಯೆ ಸಿಗಲಿಲ್ಲ.
+"These are similar problems, not translations of yours. The story and numbers can be different.","ಇವು ಇದೇ ರೀತಿಯ ಸಮಸ್ಯೆಗಳು, ನಿಮ್ಮ ಸಮಸ್ಯೆಯ ಅನುವಾದಗಳಲ್ಲ. ಕಥೆ ಮತ್ತು ಸಂಖ್ಯೆಗಳು ಬೇರೆ ಇರಬಹುದು."
+Answer a problem first. Your summary will appear here.,ಮೊದಲು ಒಂದು ಸಮಸ್ಯೆಗೆ ಉತ್ತರಿಸಿ. ನಿಮ್ಮ ಸಾರಾಂಶ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.
+Answers,ಉತ್ತರಗಳು
+Correct,ಸರಿ
+No mistakes in this session.,ಈ ಅವಧಿಯಲ್ಲಿ ತಪ್ಪುಗಳಿಲ್ಲ.
+Mistake,ತಪ್ಪು
+Times,ಎಷ್ಟು ಬಾರಿ
+Practise these next,ಮುಂದೆ ಇವನ್ನು ಅಭ್ಯಾಸ ಮಾಡಿ
+No nicknames yet.,ಇನ್ನೂ ಅಡ್ಡಹೆಸರುಗಳಿಲ್ಲ.
+Nickname,ಅಡ್ಡಹೆಸರು
+Accuracy,ನಿಖರತೆ
+Most frequent mistake,ಹೆಚ್ಚಾಗಿ ಆಗುವ ತಪ್ಪು
+"Accuracy is the share of all answers that were right, including second tries.",ನಿಖರತೆ ಎಂದರೆ ಎರಡನೇ ಪ್ರಯತ್ನಗಳೂ ಸೇರಿ ಎಲ್ಲಾ ಉತ್ತರಗಳಲ್ಲಿ ಸರಿಯಾದವುಗಳ ಪಾಲು.
+No nickname,ಅಡ್ಡಹೆಸರು ಇಲ್ಲ
+Add a nickname,ಅಡ್ಡಹೆಸರು ಸೇರಿಸಿ
+New nickname,ಹೊಸ ಅಡ್ಡಹೆಸರು
+Make one up. Do not use your real name.,ಒಂದು ಹೆಸರನ್ನು ಕಲ್ಪಿಸಿಕೊಳ್ಳಿ. ನಿಮ್ಮ ನಿಜವಾದ ಹೆಸರನ್ನು ಬಳಸಬೇಡಿ.
+Add,ಸೇರಿಸಿ
+Star shelf,ನಕ್ಷತ್ರಗಳು
+Five right answers in a topic earn a star.,ಒಂದು ವಿಷಯದಲ್ಲಿ ಐದು ಸರಿ ಉತ್ತರಗಳಿಗೆ ಒಂದು ನಕ್ಷತ್ರ ಸಿಗುತ್ತದೆ.
+Detected language:,ಗುರುತಿಸಿದ ಭಾಷೆ:
+We could not tell which language this is.,ಇದು ಯಾವ ಭಾಷೆ ಎಂದು ತಿಳಿಯಲಿಲ್ಲ.
+"The search did not work. Please try again later, or choose a problem from the book.","ಹುಡುಕಾಟ ಕೆಲಸ ಮಾಡಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಪುಸ್ತಕದಿಂದ ಒಂದು ಸಮಸ್ಯೆಯನ್ನು ಆರಿಸಿ."
+My problem is in,ನನ್ನ ಸಮಸ್ಯೆ ಇರುವ ಭಾಷೆ
+Practise reading English,ಇಂಗ್ಲಿಷ್ ಓದುವ ಅಭ್ಯಾಸ
+Class,ತರಗತಿ
+Include problems that need a picture,ಚಿತ್ರ ಬೇಕಾಗುವ ಸಮಸ್ಯೆಗಳನ್ನೂ ಸೇರಿಸಿ
+"Choose or paste an English maths problem, and read it in Kannada first.","ಇಂಗ್ಲಿಷ್ ಗಣಿತ ಸಮಸ್ಯೆಯನ್ನು ಆರಿಸಿ ಅಥವಾ ಅಂಟಿಸಿ, ಮೊದಲು ಅದನ್ನು ಕನ್ನಡದಲ್ಲಿ ಓದಿ."
+"Read a problem in Kannada, then see it in English.","ಸಮಸ್ಯೆಯನ್ನು ಕನ್ನಡದಲ್ಲಿ ಓದಿ, ನಂತರ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ನೋಡಿ."
+Choose a problem,ಸಮಸ್ಯೆ ಆರಿಸಿ
+Type your own,ನೀವೇ ಟೈಪ್ ಮಾಡಿ
+Session summary,ಈ ಅವಧಿಯ ಸಾರಾಂಶ
+Teacher,ಶಿಕ್ಷಕರು
+Find problems with these words (optional),ಈ ಪದಗಳಿರುವ ಸಮಸ್ಯೆಗಳನ್ನು ಹುಡುಕಿ (ಐಚ್ಛಿಕ)
+No problems have all of those words. Try fewer words.,ಈ ಎಲ್ಲಾ ಪದಗಳಿರುವ ಸಮಸ್ಯೆ ಇಲ್ಲ. ಕಡಿಮೆ ಪದಗಳನ್ನು ಬಳಸಿ ನೋಡಿ.
+Problem,ಸಮಸ್ಯೆ
+Your problem in Kannada,ಕನ್ನಡದಲ್ಲಿ ನಿಮ್ಮ ಸಮಸ್ಯೆ
+More like this in English,"ಇದೇ ರೀತಿಯ ಇನ್ನಷ್ಟು, ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ"
+More like this in Kannada,"ಇದೇ ರೀತಿಯ ಇನ್ನಷ್ಟು, ಕನ್ನಡದಲ್ಲಿ"
+Typing your own problem is switched off for now. Please choose a problem from the book instead.,ನಿಮ್ಮ ಸ್ವಂತ ಸಮಸ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡುವುದು ಸದ್ಯಕ್ಕೆ ಲಭ್ಯವಿಲ್ಲ. ಪುಸ್ತಕದಿಂದ ಒಂದು ಸಮಸ್ಯೆಯನ್ನು ಆರಿಸಿ.
+Your question,ನಿಮ್ಮ ಪ್ರಶ್ನೆ
+Paste the English problem from your book or homework,ನಿಮ್ಮ ಪುಸ್ತಕ ಅಥವಾ ಮನೆಕೆಲಸದ ಇಂಗ್ಲಿಷ್ ಸಮಸ್ಯೆಯನ್ನು ಇಲ್ಲಿ ಅಂಟಿಸಿ
+Type or paste your Kannada problem,ನಿಮ್ಮ ಕನ್ನಡ ಸಮಸ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಅಂಟಿಸಿ
+Find it in Kannada,ಕನ್ನಡದಲ್ಲಿ ಹುಡುಕಿ
+Find the closest problem,ಹತ್ತಿರದ ಸಮಸ್ಯೆಯನ್ನು ಹುಡುಕಿ
+Kannada,ಕನ್ನಡ
+English,ಇಂಗ್ಲಿಷ್
+Romanised Kannada,ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಬರೆದ ಕನ್ನಡ
+Hint: add. Put the two amounts together.,ಸುಳಿವು: ಕೂಡಿ. ಎರಡೂ ಮೊತ್ತಗಳನ್ನು ಒಟ್ಟಿಗೆ ಸೇರಿಸಿ.
+"Hint: subtract. Find what is left, or how many more.","ಸುಳಿವು: ಕಳೆಯಿರಿ. ಎಷ್ಟು ಉಳಿದಿದೆ, ಅಥವಾ ಎಷ್ಟು ಹೆಚ್ಚು ಎಂದು ಕಂಡುಹಿಡಿಯಿರಿ."
+Hint: multiply. The same amount is repeated.,ಸುಳಿವು: ಗುಣಿಸಿ. ಒಂದೇ ಪ್ರಮಾಣ ಮತ್ತೆ ಮತ್ತೆ ಬರುತ್ತದೆ.
+Hint: divide. Split the whole into equal parts.,ಸುಳಿವು: ಭಾಗಿಸಿ. ಇಡೀ ಪ್ರಮಾಣವನ್ನು ಸಮ ಭಾಗಗಳಾಗಿ ಮಾಡಿ.
+Hint: read the problem once more. Underline each number and what is asked.,ಸುಳಿವು: ಸಮಸ್ಯೆಯನ್ನು ಇನ್ನೊಮ್ಮೆ ಓದಿ. ಪ್ರತಿ ಸಂಖ್ಯೆಗೆ ಮತ್ತು ಕೇಳಿರುವುದಕ್ಕೆ ಅಡಿಗೆರೆ ಎಳೆಯಿರಿ.
+Added instead of multiplying,ಗುಣಿಸುವ ಬದಲು ಕೂಡಿದ್ದು
+Multiplied instead of adding,ಕೂಡುವ ಬದಲು ಗುಣಿಸಿದ್ದು
+Subtracted instead of adding,ಕೂಡುವ ಬದಲು ಕಳೆದದ್ದು
+Added instead of subtracting,ಕಳೆಯುವ ಬದಲು ಕೂಡಿದ್ದು
+Multiplied instead of dividing,ಭಾಗಿಸುವ ಬದಲು ಗುಣಿಸಿದ್ದು
+Divided instead of multiplying,ಗುಣಿಸುವ ಬದಲು ಭಾಗಿಸಿದ್ದು
+Ten times too big or too small,ಹತ್ತು ಪಟ್ಟು ಹೆಚ್ಚು ಅಥವಾ ಕಡಿಮೆ
+Wrong or missing unit,ಏಕಮಾನ ತಪ್ಪು ಅಥವಾ ಬರೆದಿಲ್ಲ
+Numbers in the wrong order,ಸಂಖ್ಯೆಗಳ ಕ್ರಮ ತಪ್ಪು
+Other mistakes,ಇತರ ತಪ್ಪುಗಳು
+"This is the closest problem on the same topic, not a translation. The story and numbers can be different.","ಇದು ಅದೇ ವಿಷಯದ ಅತ್ಯಂತ ಹತ್ತಿರದ ಸಮಸ್ಯೆ, ಅನುವಾದವಲ್ಲ. ಕಥೆ ಮತ್ತು ಸಂಖ್ಯೆಗಳು ಬೇರೆ ಇರಬಹುದು."
+Points,ಅಂಕಗಳು
+Level,ಹಂತ
+Streak,ಸತತ ದಿನ
+The same problem in English,ಇದೇ ಸಮಸ್ಯೆ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ
+The closest problem in English,ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಅತ್ಯಂತ ಹತ್ತಿರದ ಸಮಸ್ಯೆ
+"Related topic (same area), not a translation","ಸಂಬಂಧಿಸಿದ ವಿಷಯ (ಅದೇ ವಿಭಾಗ), ಅನುವಾದವಲ್ಲ"
+Adding and subtracting,ಸಂಕಲನ ಮತ್ತು ವ್ಯವಕಲನ
+Angles and constructions,ಕೋನಗಳು ಮತ್ತು ರಚನೆಗಳು
+Coordinate geometry,ನಿರ್ದೇಶಾಂಕ ರೇಖಾಗಣಿತ
+Data,ದತ್ತಾಂಶ
+Decimals,ದಶಮಾಂಶಗಳು
+Expressions and equations,ಬೀಜೋಕ್ತಿಗಳು ಮತ್ತು ಸಮೀಕರಣಗಳು
+"Factors, multiples, primes","ಅಪವರ್ತನಗಳು, ಅಪವರ್ತ್ಯಗಳು, ಅವಿಭಾಜ್ಯ ಸಂಖ್ಯೆಗಳು"
+Fractions,ಭಿನ್ನರಾಶಿಗಳು
+"Length, weight, capacity","ಉದ್ದ, ತೂಕ, ಗಾತ್ರ"
+Maps,ನಕ್ಷೆಗಳು
+Multiplying and dividing,ಗುಣಾಕಾರ ಮತ್ತು ಭಾಗಾಕಾರ
+Negative numbers,ಋಣ ಸಂಖ್ಯೆಗಳು
+Numbers and patterns,ಸಂಖ್ಯೆಗಳು ಮತ್ತು ವಿನ್ಯಾಸಗಳು
+Perimeter and area,ಸುತ್ತಳತೆ ಮತ್ತು ವಿಸ್ತೀರ್ಣ
+"Powers, roots, real numbers","ಘಾತಗಳು, ಮೂಲಗಳು, ವಾಸ್ತವ ಸಂಖ್ಯೆಗಳು"
+Probability,ಸಂಭವನೀಯತೆ
+Proofs and modelling,ಸಾಧನೆಗಳು ಮತ್ತು ಗಣಿತೀಯ ಮಾದರಿಗಳು
+Ratio and percentage,ಅನುಪಾತ ಮತ್ತು ಶೇಕಡಾ
+Shapes and symmetry,ಆಕೃತಿಗಳು ಮತ್ತು ಸಮಮಿತಿ
+Surface area and volume,ಮೇಲ್ಮೈ ವಿಸ್ತೀರ್ಣ ಮತ್ತು ಘನಫಲ
+Time,ಸಮಯ
+"Triangles, quadrilaterals, circles","ತ್ರಿಭುಜಗಳು, ಚತುರ್ಭುಜಗಳು, ವೃತ್ತಗಳು"
+Trigonometry,ತ್ರಿಕೋನಮಿತಿ
+quarter turns of 90°,90° ಯ ಕಾಲು ಸುತ್ತುಗಳು
+"start, then add and take away in order","ಮೊದಲ ಮೊತ್ತದಿಂದ ಆರಂಭಿಸಿ, ಕ್ರಮವಾಗಿ ಕೂಡಿ ಮತ್ತು ಕಳೆಯಿರಿ"
+year minus age,ವರ್ಷದಿಂದ ವಯಸ್ಸನ್ನು ಕಳೆದಿದೆ
+proportion,ಸಮಾನುಪಾತ
+changed the unit,ಏಕಮಾನವನ್ನು ಬದಲಿಸಿದೆ
+added,ಕೂಡಿದೆ
+total ÷ number of shares,ಒಟ್ಟು ÷ ಪಾಲುಗಳ ಸಂಖ್ಯೆ
+worked out the written sum,ಬರೆದಿರುವ ಲೆಕ್ಕವನ್ನು ಮಾಡಿದೆ
+went forward,ಸಮಯದಲ್ಲಿ ಮುಂದೆ ಎಣಿಸಿದೆ
+went back,ಸಮಯದಲ್ಲಿ ಹಿಂದೆ ಎಣಿಸಿದೆ
+divides both,ಎರಡನ್ನೂ ನಿಶ್ಶೇಷವಾಗಿ ಭಾಗಿಸುತ್ತದೆ
+common factors,ಸಾಮಾನ್ಯ ಅಪವರ್ತನಗಳು
+lowest common multiple,ಲಘುತ್ತಮ ಸಾಮಾನ್ಯ ಅಪವರ್ತ್ಯ (ಲ.ಸಾ.ಅ.)
+perimeter minus the other two sides,ಸುತ್ತಳತೆಯಿಂದ ಉಳಿದ ಎರಡು ಬಾಹುಗಳನ್ನು ಕಳೆದಿದೆ
+highest common factor,ಮಹತ್ತಮ ಸಾಮಾನ್ಯ ಅಪವರ್ತನ (ಮ.ಸಾ.ಅ.)
+Progress by chapter,ಅಧ್ಯಾಯವಾರು ಪ್ರಗತಿ
+Student,ವಿದ್ಯಾರ್ಥಿ
+All students,ಎಲ್ಲಾ ವಿದ್ಯಾರ್ಥಿಗಳು
+No chapters started yet.,ಇನ್ನೂ ಯಾವ ಅಧ್ಯಾಯವನ್ನೂ ಆರಂಭಿಸಿಲ್ಲ.
+Chapter,ಅಧ್ಯಾಯ
+Progress,ಪ್ರಗತಿ
+Solved,ಬಿಡಿಸಿದ್ದು
+Problems read,ಓದಿದ ಸಮಸ್ಯೆಗಳು
+Status,ಸ್ಥಿತಿ
+Needs attention,ಗಮನ ಬೇಕು
+Going well,ಚೆನ್ನಾಗಿ ಸಾಗುತ್ತಿದೆ
+Just started,ಈಗಷ್ಟೇ ಆರಂಭ
+Read only,ಓದಿದ್ದು ಮಾತ್ರ
+Not started,ಆರಂಭಿಸಿಲ್ಲ
+"Counts every session so far. The bar shows the problems solved out of those whose answers the app can check; it is empty for a chapter with none. A chapter needs attention when fewer than half of a student's last 5 answers are right, after at least 3 answers.","ಇದುವರೆಗಿನ ಎಲ್ಲಾ ಅವಧಿಗಳನ್ನು ಎಣಿಸಲಾಗಿದೆ. ಆ್ಯಪ್ ಉತ್ತರವನ್ನು ಪರಿಶೀಲಿಸಬಲ್ಲ ಸಮಸ್ಯೆಗಳಲ್ಲಿ ಎಷ್ಟನ್ನು ಬಿಡಿಸಲಾಗಿದೆ ಎಂದು ಪಟ್ಟಿ ತೋರಿಸುತ್ತದೆ; ಅಂತಹ ಸಮಸ್ಯೆಗಳಿಲ್ಲದ ಅಧ್ಯಾಯದಲ್ಲಿ ಅದು ಖಾಲಿ ಇರುತ್ತದೆ. ಕನಿಷ್ಠ 3 ಉತ್ತರಗಳ ನಂತರ, ವಿದ್ಯಾರ್ಥಿಯ ಕೊನೆಯ 5 ಉತ್ತರಗಳಲ್ಲಿ ಅರ್ಧಕ್ಕಿಂತ ಕಡಿಮೆ ಸರಿಯಿದ್ದರೆ ಆ ಅಧ್ಯಾಯಕ್ಕೆ ಗಮನ ಬೇಕು."
+"For all students, the numbers of everyone who used that class are added together.","ಎಲ್ಲಾ ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಆರಿಸಿದಾಗ, ಆ ತರಗತಿಯನ್ನು ಬಳಸಿದ ಎಲ್ಲರ ಸಂಖ್ಯೆಗಳನ್ನು ಒಟ್ಟು ಸೇರಿಸಲಾಗುತ್ತದೆ."
+There are not enough problems with answers we can check for this class. Choose Class 5 or 6 for a test.,ಈ ತರಗತಿಯಲ್ಲಿ ನಾವು ಉತ್ತರ ಪರಿಶೀಲಿಸಬಲ್ಲ ಸಮಸ್ಯೆಗಳು ಸಾಕಷ್ಟಿಲ್ಲ. ಪರೀಕ್ಷೆಗೆ 5 ಅಥವಾ 6ನೇ ತರಗತಿಯನ್ನು ಆರಿಸಿ.
+Answer the questions one by one. You will see your result and the answers at the end.,ಪ್ರಶ್ನೆಗಳಿಗೆ ಒಂದೊಂದಾಗಿ ಉತ್ತರಿಸಿ. ಫಲಿತಾಂಶ ಮತ್ತು ಉತ್ತರಗಳನ್ನು ಕೊನೆಯಲ್ಲಿ ನೋಡುವಿರಿ.
+All chapters,ಎಲ್ಲಾ ಅಧ್ಯಾಯಗಳು
+Number of questions,ಪ್ರಶ್ನೆಗಳ ಸಂಖ್ಯೆ
+Questions available:,ಲಭ್ಯವಿರುವ ಪ್ರಶ್ನೆಗಳು:
+Some questions come from the class next to yours.,ಕೆಲವು ಪ್ರಶ್ನೆಗಳು ನಿಮ್ಮ ಪಕ್ಕದ ತರಗತಿಯವು.
+Start the test,ಪರೀಕ್ಷೆ ಆರಂಭಿಸಿ
+Question,ಪ್ರಶ್ನೆ
+Next,ಮುಂದೆ
+Skip this question,ಈ ಪ್ರಶ್ನೆಯನ್ನು ಬಿಡಿ
+Stop the test,ಪರೀಕ್ಷೆ ನಿಲ್ಲಿಸಿ
+Test summary,ಪರೀಕ್ಷೆಯ ಸಾರಾಂಶ
+Your answers,ನಿಮ್ಮ ಉತ್ತರಗಳು
+Skipped,ಬಿಟ್ಟದ್ದು
+What to work on,ಯಾವುದನ್ನು ಅಭ್ಯಾಸ ಮಾಡಬೇಕು
+Take another test,ಇನ್ನೊಂದು ಪರೀಕ್ಷೆ ತೆಗೆದುಕೊಳ್ಳಿ
+Last test,ಕೊನೆಯ ಪರೀಕ್ಷೆ
+Take a test,ಪರೀಕ್ಷೆ ತೆಗೆದುಕೊಳ್ಳಿ
+Wrong,ತಪ್ಪು
+bilingual book,ದ್ವಿಭಾಷಾ ಪುಸ್ತಕ
+NCERT English book,NCERT ಇಂಗ್ಲಿಷ್ ಪುಸ್ತಕ
+English-medium book,ಇಂಗ್ಲಿಷ್ ಮಾಧ್ಯಮ ಪುಸ್ತಕ
+Kannada-medium book,ಕನ್ನಡ ಮಾಧ್ಯಮ ಪುಸ್ತಕ
+maths,ಗಣಿತ
+Part,ಭಾಗ
+PDF page,PDF ಪುಟ
+Right answers,ಸರಿ ಉತ್ತರಗಳು

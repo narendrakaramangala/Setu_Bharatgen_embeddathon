@@ -20,7 +20,7 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
    There is no call limit (organisers, 16 Dec 2026: no rate limit for registered users). Calls go out in batches of 64 and
    are logged in `logs/api_calls.jsonl`; never delete that log. New text is only sent when `SETU_ALLOW_API=1` is set.
 5. **Secrets:** never print, echo, log or commit `PARAM_API_KEY`. `.env` is git-ignored.
-6. **Data:** never invent or machine-translate Kannada text. KTBS PDFs are linked, not
+6. **Data:** never invent or machine-translate Kannada text (the one exception, approved by the user: the app's own labels and feedback sentences). KTBS PDFs are linked, not
    redistributed (`data/raw/` and `*.pdf` are git-ignored).
    English-medium PDFs are in `English medium textbooks - Classes 6 to 10/` (Classes 6 to 8 from NCERT, 9 and 10 from KTBS).
    The textbook PDFs live in the project root and its subfolders
@@ -38,9 +38,9 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 - `language.py`: rule-based language detection for typed questions (no model)
 - `sanity.py`: the STEP 3 sanity check on `data/sanity_pairs.csv`
 - `extract.py`, `app.py`, `evaluate.py`: STEPs 4–6
-- `feedback.py`: names a mistake by fixed rules; param2-embedding only ranks the sentences in `data/feedback_bank.csv` (`text_kn` is written by the user)
+- `feedback.py`: names a mistake by fixed rules; param2-embedding only ranks the sentences in `data/feedback_bank.csv` (`text_kn` drafted by Claude and approved by the user on 17 Dec 2026)
 - `progress.py`: points, streaks and stars in `data/progress.db` (local, git-ignored, nicknames only)
-- `data/ui_labels_kn.csv`: Kannada headings (key = the English text, kn = filled in by the user; never by a machine)
+- `data/ui_labels_kn.csv`: Kannada headings (key = the English text, kn drafted by Claude and approved by the user on 17 Dec 2026; change only with the user's go-ahead)
 - `solver.py`: rule-based solvers, standard library only, no model; `check_answers.py` scores them against `data/solver_key.csv`
 
 ## Run
