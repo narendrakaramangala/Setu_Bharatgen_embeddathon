@@ -6,6 +6,11 @@ How `param2-embedding` arranges 3,552 maths word problems from 24 Karnataka and 
 The interactive version of the map, with a tooltip for every dot, is [topic_map.html](topic_map.html). The numbers are in
 [topics.md](topics.md) and [results.md](results.md). The images below are screenshots of that page.
 
+![The t-SNE map in motion: all problems by area of maths, then each of the 23 topics in turn, then the map by class and each class from 5 to 10](img/tsne_carousel.gif)
+
+*The map in motion (31 frames, about 45 seconds a loop): all problems by area of maths, each topic in turn, then the
+same map by class, and each class in turn. Drawn from the same t-SNE positions as `topic_map.html`.*
+
 ## In short
 
 - **Translations land on the same spot.** A Kannada problem and its printed English translation sit almost on top of
