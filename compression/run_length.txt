@@ -1,0 +1,56 @@
+3552 vectors, 2048 dimensions. Share of 1s overall: 0.500
+Per-dimension share of 1s: min 0.001, max 1.000; dims with share <0.2 or >0.8: 728
+
+== 1. Signs as they are
+   raw: 2048 bits = 256 bytes per vector
+   runs per vector                              1028.5
+   mean run                                        2.0
+   longest run                                    23.0
+   RLE, fixed 2-bit lengths                       2632 bits =  329.0 bytes   (128.5% of raw)
+   RLE, fixed 3-bit lengths                       3131 bits =  391.4 bytes   (152.9% of raw)
+   RLE, fixed 4-bit lengths                       4115 bits =  514.4 bytes   (200.9% of raw)
+   RLE, Elias gamma                               2324 bits =  290.5 bytes   (113.5% of raw)
+   RLE, Golomb-Rice k=0                           2049 bits =  256.1 bytes   (100.0% of raw)
+   RLE, Golomb-Rice k=1                           2399 bits =  299.8 bytes   (117.1% of raw)
+   RLE, Golomb-Rice k=2                           3152 bits =  394.0 bytes   (153.9% of raw)
+   RLE, Huffman (table shared by all)             2049 bits =  256.1 bytes   (100.0% of raw)
+   RLE, ideal entropy coder                       2049 bits =  256.1 bytes   (100.0% of raw)
+   zlib, best (per vector)                        2136 bits =  267.0 bytes   (104.3% of raw)
+   lzma (per vector)                              2080 bits =  260.0 bytes   (101.6% of raw)
+   bound: each dimension's own bias (no RLE)      1530 bits =  191.2 bytes   ( 74.7% of raw)
+
+== 2. XOR with each dimension's usual sign
+   raw: 2048 bits = 256 bytes per vector
+   runs per vector                               793.3
+   mean run                                        2.6
+   longest run                                    50.0
+   RLE, fixed 2-bit lengths                       2681 bits =  335.1 bytes   (130.9% of raw)
+   RLE, fixed 3-bit lengths                       2708 bits =  338.5 bytes   (132.2% of raw)
+   RLE, fixed 4-bit lengths                       3210 bits =  401.3 bytes   (156.7% of raw)
+   RLE, Elias gamma                               2016 bits =  252.0 bytes   ( 98.4% of raw)
+   RLE, Golomb-Rice k=0                           2049 bits =  256.1 bytes   (100.0% of raw)
+   RLE, Golomb-Rice k=1                           2090 bits =  261.2 bytes   (102.0% of raw)
+   RLE, Golomb-Rice k=2                           2551 bits =  318.9 bytes   (124.6% of raw)
+   RLE, Huffman (table shared by all)             1931 bits =  241.4 bytes   ( 94.3% of raw)
+   RLE, ideal entropy coder                       1908 bits =  238.5 bytes   ( 93.2% of raw)
+   zlib, best (per vector)                        2114 bits =  264.3 bytes   (103.2% of raw)
+   lzma (per vector)                              2080 bits =  260.0 bytes   (101.6% of raw)
+   bound: each dimension's own bias (no RLE)      1530 bits =  191.2 bytes   ( 74.7% of raw)
+
+== 3. XOR, then most predictable dimensions first
+   raw: 2048 bits = 256 bytes per vector
+   runs per vector                               709.7
+   mean run                                        2.9
+   longest run                                   366.0
+   RLE, fixed 2-bit lengths                       2679 bits =  334.9 bytes   (130.8% of raw)
+   RLE, fixed 3-bit lengths                       2624 bits =  328.0 bytes   (128.1% of raw)
+   RLE, fixed 4-bit lengths                       3010 bits =  376.3 bytes   (147.0% of raw)
+   RLE, Elias gamma                               1818 bits =  227.3 bytes   ( 88.8% of raw)
+   RLE, Golomb-Rice k=0                           2049 bits =  256.1 bytes   (100.0% of raw)
+   RLE, Golomb-Rice k=1                           1976 bits =  247.0 bytes   ( 96.5% of raw)
+   RLE, Golomb-Rice k=2                           2335 bits =  291.8 bytes   (114.0% of raw)
+   RLE, Huffman (table shared by all)             1759 bits =  219.9 bytes   ( 85.9% of raw)
+   RLE, ideal entropy coder                       1740 bits =  217.5 bytes   ( 85.0% of raw)
+   zlib, best (per vector)                        1981 bits =  247.6 bytes   ( 96.7% of raw)
+   lzma (per vector)                              1990 bits =  248.7 bytes   ( 97.2% of raw)
+   bound: each dimension's own bias (no RLE)      1530 bits =  191.2 bytes   ( 74.7% of raw)

@@ -22,3 +22,9 @@ data/progress.db*
 __pycache__/
 .pytest_cache/
 .venv/
+
+# compression branch: big or rebuildable files
+compression/cache_fp32.npz
+compression/cache_fp16.npz
+compression/cache_fp8.npz
+compression/tsne_xy.npz
