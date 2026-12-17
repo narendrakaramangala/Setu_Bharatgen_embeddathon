@@ -20,6 +20,8 @@ same map by class, and each class in turn. Drawn from the same t-SNE positions a
   forming two separate halves.
 - **Topics form clusters.** A problem's nearest neighbour has the same topic **82%** of the time, against **7%** by
   chance, and the same area of maths **88%** of the time, against 26%. Neither the topics nor the areas were shown to the model.
+- **Language barely matters.** Two problems in the same language are only 0.005 more similar than two in different
+  languages; k-means clusters show no agreement with language (section 6).
 - **Problems also group by class.** For a Class 6 Kannada problem, the nearest English problem is from Class 6 89% of
   the time (section 5).
 - **Geometry separates best; arithmetic topics overlap the most.** Arithmetic topics such as decimals, fractions and adding share a lot of their wording.
@@ -181,7 +183,52 @@ Two cautions. Each class has its own chapters, so part of this grouping is the t
 problem whose Kannada twin was not matched as a pair (for example, because its numbers differ) still counts as a
 neighbour, which raises the same-class score a little.
 
-## 6. Caveats
+## 6. Language against meaning
+
+Does the model group problems by language, or by what they mean? If it grouped by language, the map would split into
+a Kannada half and an English half. It does not: both languages cover the whole map, and every English ring sits on
+or next to a Kannada dot.
+
+![t-SNE map coloured by language](img/tsne_all_problems_by_language.png)
+
+![Each language alone](img/tsne_language_panels.png)
+
+**Mean cosine similarity** between pairs of problems:
+
+| Pairs of problems | Same language | Across languages |
+| --- | --- | --- |
+| Translation pairs | – | **0.894** |
+| Same topic | 0.537 | 0.531 |
+| Different topic | 0.478 | 0.474 |
+
+Being in the same language adds only **0.004–0.006** to the similarity. Being on the same topic adds about 0.06, and
+being a translation of the same problem adds about 0.36. Meaning outweighs language by a wide margin.
+
+**Neighbours**
+
+| Test | Result | By chance |
+| --- | --- | --- |
+| Nearest neighbour in the same language (own translation not counted) | 63% | 50% |
+| Of the 10 nearest, share in the same language (own translation not counted) | 67% | 50% |
+| Nearest neighbour in the same language (translations allowed) | 44% | 50% |
+| Paired problems (1,076): nearest of all 3,551 others is the problem’s own translation | **85%** | – |
+
+There is a mild pull towards the same language once a problem’s translation is taken away (63% against 50%). With
+translations allowed, the nearest problem is more often in the other language than in the same one.
+
+**Clusters and a linear probe**
+
+| Clustering | Agreement with language (ARI) | Agreement with area of maths (ARI) |
+| --- | --- | --- |
+| K-means, k = 2 | −0.002 | 0.245 |
+| K-means, k = 4 | 0.003 | 0.257 |
+
+Unsupervised clusters ignore language completely and follow the area of maths. Yet a logistic regression can tell the
+language from a vector 98.4% of the time, and the Kannada and English centres have a cosine of 0.983. So language is
+recorded in the vectors, but in a small direction that does not decide which problems are neighbours. That is what
+cross-lingual retrieval needs, and why English → Kannada matching reaches 99–100%.
+
+## 7. Caveats
 
 - **Topics and areas were assigned by hand from the chapters.** They are reasonable, but another teacher might group
   some chapters differently (for example, ratio under arithmetic).
@@ -197,6 +244,7 @@ neighbour, which raises the same-class score a little.
 .venv/bin/python topics.py      # eval/topics.md and eval/topic_map.html, from cached vectors
 .venv/bin/python evaluate.py    # eval/results.md, including the k-means table
 .venv/bin/python class_map.py   # eval/classes.md and eval/class_map.html, the map by class (run topics.py first)
+.venv/bin/python language_map.py  # eval/languages.md and eval/language_map.html, language against meaning
 ```
 
-The images were taken from `eval/topic_map.html` and `eval/class_map.html` in a headless browser, at 1.5× resolution in light mode.
+The images were taken from `eval/topic_map.html`, `eval/class_map.html` and `eval/language_map.html` in a headless browser, at 1.5× resolution in light mode.

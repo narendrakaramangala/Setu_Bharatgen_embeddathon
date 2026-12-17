@@ -253,6 +253,7 @@ Then:
 .venv/bin/python evaluate.py         # the results above
 .venv/bin/python topics.py           # topic scores and the t-SNE map
 .venv/bin/python class_map.py        # the same map by class
+.venv/bin/python language_map.py     # the same map by language
 .venv/bin/python own_words.py        # questions in a student's own words
 .venv/bin/python scale.py            # scale.md, from the saved measurements
 .venv/bin/python check_answers.py    # the rule-based solvers
@@ -319,6 +320,7 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 | `evaluate.py`, `sanity.py` | the full evaluation and the first small check |
 | `topics.py`, `topic_map_template.html` | topic categories, topic scores and the t-SNE map |
 | `class_map.py` | the same t-SNE map coloured by class, and the nearest-class scores |
+| `language_map.py` | the same map coloured by language: do the vectors group by language or by meaning? |
 | `own_words.py`, `data/own_words_eval.csv` | the evaluation with questions in a student's own words |
 | `solver.py` | rule-based solvers and the topic routing; no model calls |
 | `check_answers.py`, `data/solver_key.csv` | the solver check and its reference answers (ids and answers only) |

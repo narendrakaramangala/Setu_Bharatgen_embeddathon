@@ -19,20 +19,29 @@ SHADE = dict(zip(CLASSES, ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"
 W, M = 1000, 16
 
 
-def svg(points, height, on=None, big=1.0, label=""):
-    """One map. on=None colours every problem by class; on=k shows class k and greys the rest."""
+def svg_points(points, height, colour, on=None, order=None, big=1.0, label=""):
+    """One map. on=None colours every problem; else problems where on(p) is true are coloured and the rest grey.
+    colour(p) gives a problem's colour; order (one number per problem) fixes which dot is drawn on top."""
     h = round(height * (W - 2 * M) + 2 * M)
-    rows = sorted(points, key=lambda p: (on is not None and p["k"] == on, p["l"] == "kn", p["o"]))
+    rank = order if order is not None else range(len(points))
+    lit = (lambda p: True) if on is None else on
+    rows = [p for _, p in sorted(zip(rank, points), key=lambda r: (lit(r[1]), r[1]["l"] == "kn", r[0]))]
     out = [f'<svg viewBox="0 0 {W} {h}" role="img" aria-label="{escape(label)}">']
     for p in rows:
         x, y = M + p["x"] * (W - 2 * M), h - M - p["y"] * (W - 2 * M)
-        if on is not None and p["k"] != on:
+        if not lit(p):
             out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="#d4d4d4"/>')
         elif p["l"] == "en":
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{8.5 * big:.1f}" fill="none" stroke="{SHADE[p["k"]]}" stroke-width="2.5"/>')
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{8.5 * big:.1f}" fill="none" stroke="{colour(p)}" stroke-width="2.5"/>')
         else:
-            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{5 * big:.1f}" fill="{SHADE[p["k"]]}" stroke="#fff" stroke-width="1"/>')
+            out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{5 * big:.1f}" fill="{colour(p)}" stroke="#fff" stroke-width="1"/>')
     return "\n".join(out + ["</svg>"])
+
+
+def svg(points, height, on=None, big=1.0, label=""):
+    """The map by class. on=None colours every problem by class; on=k shows class k and greys the rest."""
+    return svg_points(points, height, lambda p: SHADE[p["k"]], None if on is None else (lambda p: p["k"] == on),
+                      [p["o"] for p in points], big, label)
 
 
 def main():
