@@ -91,7 +91,7 @@ Class 5 scores lower partly because many of its topics, such as adding or weighi
 K-means with four clusters, run on the same vectors without any labels, only partly recovers the meta-classes: purity
 0.55 (0.33 with shuffled labels) and adjusted Rand index 0.26 (0 is random, 1 is perfect).
 
-Open `eval/topic_map.html` in a browser for a t-SNE map coloured by meta-class. The topic list is in
+Open `eval/topic_map.html` in a browser for a t-SNE map coloured by meta-class, or read [eval/TSNE_REPORT.md](eval/TSNE_REPORT.md) for the map, the topic panels and what they show. The topic list is in
 [eval/topics.md](eval/topics.md).
 
 ### Rule-based solvers
