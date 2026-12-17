@@ -9,6 +9,7 @@ data/*.jsonl
 !data/meta_classes.csv
 !data/own_words_eval.csv
 !data/solver_key.csv
+!data/ui_labels_kn.csv
 *.pdf
 *.zip
 *textbooks*/

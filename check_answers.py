@@ -131,6 +131,8 @@ def main():
            "This is the fairest estimate here of how they do on new text, though it is a small sample. Many Class 6 entries are discussions, not problems.",
            md_table(["Problem", "Solver", "Right answer"], FIRST_RUN),
            f"The rules were then corrected. They now answer {len(now)} and get {int(now['ok'].sum())} right, but those problems are no longer unseen.",
+           "On 17 December 2026 the rules were run on the books added later. Of 46 answers, Claude judged 37 right and 9 wrong. The rules were then "
+           "tightened to refuse those, so there is no unseen score for the rules as they are now.",
            "## Questions in a student's own words, routed by param2-embedding",
            f"A question goes to a solver if at least 3 of its 5 nearest textbook problems share a topic. Of the {len(yes)} maths questions, "
            f"{int((yes['case'] == yes['right']).sum())} got the right case, {int((unsure & (yes['right'] != Case.UNSOLVABLE)).sum())} were left without a solver, and "

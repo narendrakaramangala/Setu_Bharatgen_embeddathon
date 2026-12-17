@@ -1,5 +1,7 @@
 """STEP 6: how well does param2-embedding find a problem in the other language?
 
+English to Kannada leads, because the app is for a Kannada-medium student reading an English problem.
+
 Ground truth: the English-Kannada pairs printed in the bilingual Class 5 books. Once English-medium books are added, the
 pairs between editions (same exercise, question and numbers, see extract.py) are scored in a section of their own.
   en->kn: each English problem against every Kannada problem, Classes 5 to 10
@@ -115,6 +117,23 @@ def report(title: str, table: pd.DataFrame, misses: list[str]) -> str:
     return "\n".join(out)
 
 
+def summary(sets: dict[str, pd.DataFrame]) -> str:
+    """The top of the report: English to Kannada first, then the other direction in one line."""
+    rows, back = [], []
+    for name, t in sets.items():
+        for r in t[t["direction"] == "en→kn"].to_dict("records"):
+            rows.append([name, r["method"].removesuffix(", raw"), r["queries"], f"{r['top-1']:.1%}", f"{r['top-3']:.1%}"])
+        best = t[(t["direction"] == "kn→en") & t["method"].str.startswith("param2")].iloc[0]
+        back.append(f"{best['top-1']:.1%} ({name.lower()})")
+    return "\n\n".join([
+        "## Main result: English → Kannada",
+        "The app is for a Kannada-medium student reading an English problem. Given the English problem, how often does its Kannada "
+        "version come first, or in the first three, among all Kannada problems?",
+        md_table(["Known pairs", "Method", "Problems", "Comes first", "In the first three"], rows),
+        f"Kannada → English, the app's second mode: param2-embedding puts the right problem first for {' and '.join(back)}.",
+        "Each query is the publisher's own text, so this does not measure questions in a student's own words: see own_words.md.", ""])
+
+
 if __name__ == "__main__":
     problems = with_topics(pd.read_csv(ROOT / "data" / "problems.csv", dtype={"pair_id": "Int64"}))
     vectors = embed(problems["text"].tolist())
@@ -122,10 +141,14 @@ if __name__ == "__main__":
     first = first.assign(pair_id=first["pair_id"].where(first["book"] == "bilingual"))
     printed = problems["book"] == "bilingual"
     matched = problems["pair_id"].notna() & ~printed
-    editions = [report("## Matching the English-medium and Kannada-medium editions, all books", *evaluate(problems, ("raw",), matched)),
+    main_table, main_misses = evaluate(problems, ("raw",), printed)
+    sets = {"Bilingual books, Class 5": main_table}
+    if matched.any():
+        sets["Separate editions, Classes 6 to 10"], edition_misses = evaluate(problems, ("raw",), matched)
+    editions = [report("## Matching the English-medium and Kannada-medium editions, all books", sets["Separate editions, Classes 6 to 10"], edition_misses),
                 "These pairs were chosen because their numbers agree, so the numbers-only method has an advantage here.", ""] if matched.any() else []
-    text = "\n".join(["# Evaluation", "",
-                      report("## Finding the same problem in the other language, all books", *evaluate(problems, ("raw",), printed)), *editions,
+    text = "\n".join(["# Evaluation", "", summary(sets),
+                      report("## Finding the same problem in the other language, all books", main_table, main_misses), *editions,
                       report("## The three number modes, first four books", *evaluate(first)), meta_report(problems, vectors), "", cluster_report(problems, vectors), ""])
     (ROOT / "eval").mkdir(exist_ok=True)
     (ROOT / "eval" / "results.md").write_text(text)

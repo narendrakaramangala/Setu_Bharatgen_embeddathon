@@ -239,6 +239,8 @@ def expression(t: str, kind: str = "int") -> Result | None:
     text = found[0][0]
     if re.match(r"\s*=\s*\(?\s*[+-]?\s*\d", t[found[0].end():]):
         return None  # the result is printed: a worked example, not a question
+    if re.search(r"[+-]\s+$", t[:found[0].start()]):
+        return None  # a sign set apart from the first number: "- 3 - (+ 5)"
     inside = [x.lstrip("0") for x in re.findall(r"\d+", text)]
     if any(x.lstrip("0") not in inside and x != "1" for x in re.findall(r"\d+", t.replace(text, " ", 1))):
         return None
@@ -340,6 +342,8 @@ def arithmetic(p: Problem) -> Result:
         target = target or (u.lastgroup if u else None)
 
     def finish(value, kind, note) -> Result:
+        if (kind == "count" and value.denominator != 1 and all(x.value.denominator == 1 for x in q)) or kind == "money" and (value * 100).denominator != 1:
+            raise Refuse("the result is not a whole number of things or paise")
         if (kind == "money") != p.has("money", ask) and not (kind == "money" and not re.search(r"how many|ಎಷ್ಟು \S+ಗಳಿ", ask)):
             raise Refuse("the question does not ask for what the numbers give")
         if target and kind != "count" and UNITS[target][0] not in (kind, "time"):
@@ -366,6 +370,8 @@ def arithmetic(p: Problem) -> Result:
     each = any(p.has("each", s) and re.search(r"\d", s) for s in re.split(r"(?<=[.,?]) ", p.t) if s != ask and not re.search(ASK[p.lang], s))
     each = each or p.find(r"\bsuch\b", "ಅಂತಹ")
     share = p.has("share")
+    if re.search(r"(?:\beach\b|\bevery\b|ಪ್ರತಿ|ತಲಾ)[^?]*\d", ask) and re.search(r"\d[^?]*(?:\beach\b|\bevery\b|ಪ್ರತಿ|ತಲಾ)", p.t) and p.has("total", ask):
+        raise Refuse("the amount for each is already given")
 
     if n == 2 and kinds == {"money"} and p.find(r"notes? of", "ನೋಟು", ask):
         big, small = sorted((x.value for x in q), reverse=True)
@@ -511,6 +517,8 @@ def factors(p: Problem) -> Result:
     f, m = p.find("factor|divisor", "ಅಪವರ್ತನ"), p.find("multiple", "ಅಪವರ್ತ್ಯ|ಗುಣಕ")
     lcm, hcf = p.find(r"\blcm\b|\bl\.c\.m", r"ಲ\.? ?ಸಾ\.? ?ಅ"), p.find(r"\bhcf\b|\bgcd\b|\bh\.c\.f", r"ಮ\.? ?ಸಾ\.? ?ಅ")
     common = p.find("common", "ಸಾಮಾನ್ಯ")
+    if re.search(r"(?:\bhcf|\blcm)\s*=", p.t) or p.find("using prime factori", "ಅವಿಭಾಜ್ಯ ಅಪವರ್ತನ\\S* (?:ಬಳಸಿ|ಉಪಯೋಗಿಸಿ)") and not (lcm or hcf):
+        raise Refuse("a worked example, or asks for a method and not only a result")
     prime = p.find(r"(?<!co-)\bprimes?\b", "(?<!ಸಹ )(?<!ಸಹ-)(?<!ಸಹ)ಅವಿಭಾಜ್ಯ")
     if p.words or p.find("example|some |smallest number|discuss", "ಉದಾಹರಣೆ|ಕೆಲವು|ಚರ್ಚಿಸಿ"):
         raise Refuse("open-ended, or has a number that is not used")
@@ -554,7 +562,7 @@ def factors(p: Problem) -> Result:
 
 # ---------------- 4: negative numbers ----------------
 def negative(p: Problem) -> Result:
-    if p.asks or re.search(r"(?:=\s*\??|\?)\s*$", p.t):
+    if (p.asks or re.search(r"(?:=\s*\??|\?)\s*$", p.t)) and len(p.parts) <= 4 and not re.search(r"\S.*(?:\bexample|ಉದಾಹರಣೆ) ?\d", p.t):
         done = expression(p.t, "signed")
         if done:
             return done
@@ -646,6 +654,8 @@ def perim_area(p: Problem) -> Result:
     third = p.find("third side", "ಮೂರನೇ ಬಾಹು|ಮೂರನೆಯ ಬಾಹು", ask) and p.words in ([], [2])  # "two sides are ... find the third side"
     if len(length) + len(area) != len(q) or p.words and not third or p.find(r"\bcost|₹|tile|\bpath\b|times|half", "ವೆಚ್ಚ|₹|ಹೆಂಚು|ಟೈಲ್|ಸುತ್ತು|ಅರ್ಧ|ಪಟ್ಟು"):
         raise Refuse("has numbers that are not lengths or areas")
+    if p.find(r"\bdraw\b|which (?:has|is|one)|greater|parallelogram", "ಎಳೆಯಿರಿ|ಸಮಾಂತರ ಚತುರ್ಭುಜ|ಯಾವುದು ಹೆಚ್ಚು"):
+        raise Refuse("a drawing or a comparison")
     if min(length + area, default=0) <= 0:
         raise Refuse("needs lengths greater than zero")
     P, A = (r"perimeter|fenc|boundary|around", "ಸುತ್ತಳತೆ|ಬೇಲಿ|ಪರಿಧಿ"), (r"\barea\b", "ವಿಸ್ತೀರ್ಣ|ಕ್ಷೇತ್ರಫಲ")
@@ -824,3 +834,58 @@ def _solve(p: Problem, case: Case) -> Result:
             return angles(p)
         case Case.SHAPES:
             return shapes(p)
+
+
+# ---------------- checking a student's answer ----------------
+SHOWN = {"rs": "₹{}", "deg": "{}°", "m2": "{} sq m", "cm2": "{} sq cm", "km2": "{} sq km"}
+_NUMBER = r"[+-]?\s*(?:\d+ \d+/\d+|\d+/\d+|\d+(?:\.\d+)?)"
+
+
+def pretty(r: Result) -> str:
+    """The answer as a student would write it: 20.25 kg, not 81/4 kg. Other fractions stay fractions."""
+    v = r.value
+    if isinstance(v, Fraction):
+        n = v.denominator
+        for prime in (2, 5):
+            while n % prime == 0:
+                n //= prime
+        v = f"{float(v):.10g}" if n == 1 and r.unit else v
+        return SHOWN.get(r.unit, "{} " + r.unit).format(v).strip()
+    return str(Result(v, r.unit))
+
+
+def check(r: Result, typed: str) -> bool | None:
+    """Does a typed answer agree with the worked-out one? None if it cannot be read, or needs a unit."""
+    t = clean(typed)
+    if isinstance(r.value, bool):
+        yes, no = bool(re.search(r"\byes\b|\btrue\b|ಹೌದು", t)), bool(re.search(r"\bno\b|\bfalse\b|ಇಲ್ಲ|ಅಲ್ಲ", t))
+        return None if yes == no else yes == r.value
+    if isinstance(r.value, tuple):
+        found = [int(x) for x in re.findall(r"-?\d+", t)]
+        return sorted(found) == sorted(r.value) if found else None
+    if r.unit == "clock":
+        m = re.search(r"(\d{1,2})(?:\s*[:.]\s*(\d\d))?\s*(?:([ap])\.?\s*m)?", t)
+        if not m:
+            return None
+        h, minute = map(int, r.value.split(":"))
+        same_half = not m[3] or (m[3] == "p") == (h >= 12)
+        return int(m[1]) % 12 == h % 12 and int(m[2] or 0) == minute and same_half
+    parts = [(m[0], UNIT_RE.match(t[m.end():].lstrip(" ,/-"))) for m in re.finditer(_NUMBER, t)]
+    if not parts:
+        return None
+    kind, size = UNITS.get(r.unit, ("", 1))
+    units = [u.lastgroup if u else None for _, u in parts]
+    try:
+        values = [to_fraction(x) for x, _ in parts]
+    except ZeroDivisionError:
+        return None
+    if len(parts) > 1:  # "8 kg 250 g"
+        if any(u is None or UNITS[u][0] != kind for u in units):
+            return None
+        return sum(v * UNITS[u][1] for v, u in zip(values, units)) == r.value * size
+    if units[0]:
+        return UNITS[units[0]][0] == kind and values[0] * UNITS[units[0]][1] == r.value * size if kind else values[0] == r.value
+    # no unit: right if it fits the worked-out unit. 8.25 for 8250 g may be right in kg, so ask for the unit.
+    if values[0] == r.value:
+        return True
+    return None if any(k == kind and values[0] * s == r.value * size for k, s in UNITS.values()) else False

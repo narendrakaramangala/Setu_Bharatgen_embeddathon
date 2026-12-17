@@ -1,5 +1,23 @@
 # Evaluation
 
+## Main result: English → Kannada
+
+The app is for a Kannada-medium student reading an English problem. Given the English problem, how often does its Kannada version come first, or in the first three, among all Kannada problems?
+
+| Known pairs | Method | Problems | Comes first | In the first three |
+| --- | --- | --- | --- | --- |
+| Bilingual books, Class 5 | numbers only (no model) | 175 | 66.9% | 73.7% |
+| Bilingual books, Class 5 | character TF-IDF (no model) | 175 | 18.9% | 33.7% |
+| Bilingual books, Class 5 | param2-embedding | 175 | 100.0% | 100.0% |
+| Separate editions, Classes 6 to 10 | numbers only (no model) | 363 | 65.3% | 75.5% |
+| Separate editions, Classes 6 to 10 | character TF-IDF (no model) | 363 | 28.9% | 40.5% |
+| Separate editions, Classes 6 to 10 | param2-embedding | 363 | 99.4% | 100.0% |
+
+Kannada → English, the app's second mode: param2-embedding puts the right problem first for 99.4% (bilingual books, class 5) and 98.3% (separate editions, classes 6 to 10).
+
+Each query is the publisher's own text, so this does not measure questions in a student's own words: see own_words.md.
+
+
 ## Finding the same problem in the other language, all books
 
 | direction | method | queries | candidates | top-1 | top-3 | MRR |

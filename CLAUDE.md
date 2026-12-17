@@ -1,6 +1,7 @@
 # Setu — Kannada↔English maths word-problem bridge (BharatGen Embeddathon)
 
-For Class 6 students moving from Kannada medium to English medium.
+For Class 6 students moving from Kannada medium to English medium. The main direction is English → Kannada: the student
+reads an English problem and sees the Kannada first. Kannada → English is the second mode, "Practise reading English".
 Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at 6 pm IST on 17 Dec.
 
 ## HARD RULES
@@ -36,6 +37,7 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 - `language.py`: rule-based language detection for typed questions (no model)
 - `sanity.py`: the STEP 3 sanity check on `data/sanity_pairs.csv`
 - `extract.py`, `app.py`, `evaluate.py`: STEPs 4–6
+- `data/ui_labels_kn.csv`: Kannada headings (key = the English text, kn = filled in by the user; never by a machine)
 - `solver.py`: rule-based solvers, standard library only, no model; `check_answers.py` scores them against `data/solver_key.csv`
 
 ## Run

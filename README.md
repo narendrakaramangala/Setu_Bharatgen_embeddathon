@@ -1,30 +1,41 @@
-# Setu: a Kannada–English bridge for maths word problems
+# Setu: an English–Kannada bridge for maths word problems
 
 Setu is for students in Karnataka who are moving from Kannada medium to English medium, starting with Class 6. They
-often know the maths but not the English it is asked in. In Setu, a student picks a textbook problem in the language they
-know and sees the same problem, or the closest one available, in the other language.
+often know the maths but not the English it is asked in. In Setu, a student picks or pastes an English problem and reads it
+in Kannada first: the printed Kannada version if there is one, or else up to three similar Kannada problems, labelled as similar.
+A second mode, "Practise reading English", goes from Kannada to English.
 
 It holds 3,552 problems from 24 maths textbooks for Classes 5 to 10: 1,622 in Kannada and 1,930 in English.
 
 Built for the BharatGen Embeddathon with one model, `param2-embedding`.
 
-- The app only shows text that is printed in the textbooks. It never translates or generates anything.
+- Every problem it shows is printed in a textbook. It never translates or generates one.
 - When it has no printed translation to show, it says so.
 
 ## Results
 
-Task: given a problem in one language, find the same problem in the other, among 1,622 Kannada or 1,930 English problems.
+**Given an English problem, the model puts its Kannada version first, out of 1,622 Kannada problems, 100% of the time for the
+bilingual books and 99.4% for the separate editions.** The best method without a model manages 67% and 65%.
+
 There are two sets of known pairs:
 
 - **Bilingual books:** 175 pairs printed side by side in the Class 5 books.
 - **Separate editions:** 363 pairs from Classes 6 to 10, where the English and Kannada books have the same question number in the
   same exercise and the same numbers in the text. The model plays no part in choosing them.
 
-| Right answer first | Bilingual, English → Kannada | Bilingual, Kannada → English | Editions, English → Kannada | Editions, Kannada → English |
-| --- | --- | --- | --- | --- |
-| Shared numbers only (no model) | 66.9% | 65.7% | 65.3% | 62.8% |
-| Character TF-IDF (no model) | 18.9% | 40.6% | 28.9% | 39.4% |
-| **param2-embedding** | **100%** | **99.4%** | **99.4%** | **98.3%** |
+| English → Kannada, right answer first | Bilingual books | Separate editions |
+| --- | --- | --- |
+| Shared numbers only (no model) | 66.9% | 65.3% |
+| Character TF-IDF (no model) | 18.9% | 28.9% |
+| **param2-embedding** | **100%** | **99.4%** |
+
+The second mode, Kannada → English, searches 1,930 English problems:
+
+| Kannada → English, right answer first | Bilingual books | Separate editions |
+| --- | --- | --- |
+| Shared numbers only (no model) | 65.7% | 62.8% |
+| Character TF-IDF (no model) | 40.6% | 39.4% |
+| **param2-embedding** | **99.4%** | **98.3%** |
 
 Ties count as misses. The edition pairs favour the numbers-only method, because they were chosen for having equal numbers.
 Full table and every miss: [eval/results.md](eval/results.md).
@@ -51,8 +62,9 @@ no single right problem for these, so a match counts if it is on the question's 
 | Character TF-IDF (no model) | 18 of 38 (47%) | 25 of 38 (66%) |
 | By chance | 5% | |
 
-Here the model is only slightly ahead of plain text matching. When the search is limited to the other language, as in the app's first
-list, it finds the topic in the top 3 for 24 of 38.
+Over all 38 the model is only slightly ahead of plain text matching. For the 13 English questions searched against Kannada problems
+only, as in the app's main mode, the top match is on topic for 9 and one of the top three for 12. Kannada and romanised questions searched
+against English do worse: 7 and 12 of 25.
 
 All 38 maths questions reach the app's 0.60 similarity threshold, but so do 3 of the 6 others. The set is
 small, and its questions and labels have not yet been reviewed by a second person, so treat these as rough figures.
@@ -86,7 +98,11 @@ Open `eval/topic_map.html` in a browser for a t-SNE map coloured by meta-class. 
 
 `solver.py` works out answers to simple problems in English and Kannada. **It is ordinary rule-based code, not a model**:
 fixed patterns read the numbers, units and keywords, and arithmetic does the rest. It uses only the Python standard
-library and always gives the same result for the same text. The app does not show these answers yet.
+library and always gives the same result for the same text. 
+
+**In the app** the solver is used only to check an answer the student types, for an English problem it can solve. The app says the
+answer comes from fixed rules and can be wrong. If the solver gets different answers from the English and the printed Kannada version,
+the app shows no check. Few problems have one: 77 of the 175 English problems in Class 5 and 6 of the 1,755 in Classes 6 to 10.
 
 `param2-embedding` has one job here, routing typed questions. If at least 3 of a question's 5 nearest textbook problems
 share a topic, that topic's solver is tried; otherwise none is. Textbook problems use their chapter's topic. There are
@@ -95,12 +111,14 @@ and shapes. The other topics, such as data, maps, algebra and trigonometry, have
 
 | Checked on | Have an answer | Solver answered | Right |
 | --- | --- | --- | --- |
-| Class 5 bilingual books, 350 texts (seen while writing the rules) | 194 | 154 (79%) | 154 of 154 |
+| Class 5 bilingual books, 350 texts (seen while writing the rules) | 194 | 153 (79%) | 153 of 153 |
 | Questions in a student's own words, 44 (also seen) | 30 | 12 (40%) | 12 of 12 |
 | **Class 6, 250 texts, first run, not seen before** | not counted | 8 | **3 of 8** |
 
 **The Class 6 row is the fair one.** The 100% rows show that the rules fit the texts they were written for, not how they
-do on new ones. Those five problems are now refused, not solved. The solvers have not been checked on the books added since. The reference answers in
+do on new ones. Those five problems are now refused, not solved. On the books added
+later, the solvers gave 46 answers, of which Claude judged 37 right and 9 wrong. We then tightened the rules to refuse those 9 too, so
+we have no unseen score for the rules as they are now. The reference answers in
 [data/solver_key.csv](data/solver_key.csv) were worked out by Claude, not the solver, and no person has reviewed them.
 Scores for each case are in [eval/answers_check.md](eval/answers_check.md).
 
@@ -137,14 +155,18 @@ old font that we do not convert, and those parts are left out. Pages and problem
 2. An English problem and the Kannada text right after it become a pair only if all their numbers agree. The other 15
    candidates are set aside for a person to check. Problems whose fractions or root signs lost their layout are dropped.
 3. `embed.py` gets a 2048-number vector for each problem from `param2-embedding` and saves it in `cache/`.
-4. `app.py` ranks problems in the other language by cosine similarity and shows the first of these that exists:
-   - the same problem: the translation printed in the book, or the same question in the other edition
-   - the closest problem on the same topic
-   - the closest problem in the same meta-class, labelled "Related topic (same area), not a translation"
-   - otherwise, "No English problem at this level yet"
+4. For an English problem, `app.py` ranks the Kannada problems by cosine similarity and shows, in this order:
+   - the Kannada, first and large: the same problem, as printed in the bilingual book or the Kannada edition. If there is none, the
+     three closest, each labelled "Similar problem in Kannada, not a translation"
+   - the English problem, smaller, beside it (below it on a phone)
+   - an answer check, if the solver can work the problem out
+   - more problems like it, in Kannada
 
-   The second and third must be within one class of the student's problem, with a similarity of at least 0.60 (about 96% of
-   Kannada–English pairs on different topics score lower).
+   Everything shown must have a similarity of at least 0.60 (about 96% of Kannada–English pairs on different topics score lower), and
+   similar problems must be within one class of the student's. If nothing fits, it says "No Kannada problem at this level yet".
+
+In the second mode, Kannada to English, the app shows the same problem in English, or else the closest one on the same topic, or else the
+closest in the same meta-class, with the same limits.
 
 **Pairing the editions.** `extract.py` pairs an English-medium book with the Kannada edition by class, chapter, exercise and
 question number, and only if the two texts contain the same numbers. Another 55 candidates were held back because their numbers differ,
@@ -152,9 +174,11 @@ often only because one book writes "two" and the other "2".
 
 The collection has 538 pairs: 175 printed and 363 matched between editions. `books.py` finds the books and lists their chapters.
 
-For a typed question, `language.py` works out whether it is in Kannada, English or romanised Kannada, using the script and a
-list of common words, not a model. The app shows the result, searches every class and gives up to three problems in each language with a similarity of at least
-0.60, or says it found nothing close.
+**Typed and pasted questions.** `language.py` works out whether the text is in English, Kannada or romanised Kannada, using the script and
+a list of common words, not a model. An English question gets the same view as above. It is treated as a textbook problem only if it
+has a similarity of at least 0.97 to one and exactly the same numbers; otherwise the Kannada shown is labelled as similar and comes from any
+class. In a small test, 40 textbook problems were retyped without capitals or punctuation: 36 were recognised, and the other 4 had the right Kannada
+problem first, labelled as similar. With their numbers changed, none of the 40 was recognised.
 
 ## Run it
 
@@ -196,6 +220,10 @@ Then:
 None of these needs an API key or a network connection: every vector is already in `cache/`. This relies on the same
 editions of the PDFs, because the cache is looked up by exact text.
 
+**Kannada headings.** The app's headings and messages are in English until their Kannada is filled in. Open `data/ui_labels_kn.csv`:
+`key` is the English text, and `kn` is where its Kannada goes. Leave `key` as it is, and save the file as UTF-8. The app picks up changes when
+the page is reloaded. Nothing in the file is machine-translated.
+
 ## Every model call
 
 The only model is `param2-embedding`, at `POST https://api-3cf4b59f.bharatgen.com/v1/embeddings`. The only code that
@@ -212,7 +240,7 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 | `scale.py` | 192 problem texts, 20 questions and one book, to time them | yes, about 25; none to rewrite the report |
 | `sanity.py` | 24 of the pairs, in three number modes | no, cached |
 
-We made 188 calls in total: 184 succeeded, sending 5,708 texts, and 4 timed out and were sent again; repeats sent only to measure speed are included. Every call is logged.
+We made 190 calls in total: 186 succeeded, sending 5,788 texts, and 4 timed out and were sent again; repeats sent only to measure speed and the 80 texts of the retyping test are included. Every call is logged.
 The vectors are stored by a hash of the text, so `cache/` does not contain any textbook wording.
 
 New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...` in `.env` and start the app with
@@ -220,13 +248,13 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 
 ## Known limits
 
-- **Not every problem has its twin.** Of the 1,305 Kannada problems from Classes 6 to 10, 363 are shown with the same problem in English,
-  930 with a similar or related one, and 12 with "No English problem at this level yet".
+- **Not every problem has its twin.** Of the 1,755 English problems from Classes 6 to 10, 363 are shown with the same problem in Kannada,
+  1,382 with similar ones, and 10 with "No Kannada problem at this level yet". All 175 from Class 5 have their Kannada version.
 - Many entries from Classes 6 to 10 are discussion questions, worked examples or explanations and not word problems.
 - English questions made up mostly of symbols are left out, so a few real twins are missing.
 - A few entries carry a stray heading or sentence from the page around them.
 - Problems that need a picture are hidden unless the student asks for them.
-- The app's own labels are in English only.
+- The app's own headings are in English until the Kannada ones are filled in.
 
 ## Files
 
@@ -245,4 +273,5 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 | `own_words.py`, `data/own_words_eval.csv` | the evaluation with questions in a student's own words |
 | `solver.py` | rule-based solvers and the topic routing; no model calls |
 | `check_answers.py`, `data/solver_key.csv` | the solver check and its reference answers (ids and answers only) |
+| `data/ui_labels_kn.csv` | the app's headings in Kannada, to be filled in by a person |
 | `data/meta_classes.csv` | hand-assigned mapping from topic to meta-class |
