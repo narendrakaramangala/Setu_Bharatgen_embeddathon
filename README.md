@@ -306,6 +306,10 @@ New calls are off by default. To turn on "Type your own", copy `.env.example` to
 
 ## Files
 
+Where to find things, in the event's suggested layout: the code (src) is the `.py` files in the top folder, with `app.py`
+as the front end; the evaluation is in `eval/` (start with `eval/results.md`, `eval/own_words.md` and `eval/TSNE_REPORT.md`);
+`tests/` holds 246 tests; `.env.example` names the one variable, `PARAM_API_KEY`.
+
 | File | Purpose |
 | --- | --- |
 | `embed.py` | the single gateway to the model: cache, batches, retries, log |
