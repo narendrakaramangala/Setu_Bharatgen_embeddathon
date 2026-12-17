@@ -290,7 +290,7 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 We made 196 calls in total: 192 succeeded, sending 5,870 texts (the last 2 were questions typed while recording the demo), and 4 timed out and were sent again; repeats sent only to measure speed and the 80 texts of the retyping test are included. Every call is logged.
 The vectors are stored by a hash of the text, so `cache/` does not contain any textbook wording.
 
-New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...` in `.env` and start the app with
+New calls are off by default. To turn on "Type your own", copy `.env.example` to `.env`, fill in `PARAM_API_KEY` and start the app with
 `SETU_ALLOW_API=1`. Calls go out in batches of 64 and failed ones are retried up to twice.
 
 ## Known limits
