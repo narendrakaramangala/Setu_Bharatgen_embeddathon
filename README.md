@@ -304,6 +304,17 @@ New calls are off by default. To turn on "Type your own", copy `.env.example` to
 - The Kannada of the app's own headings and feedback was drafted by an AI assistant and approved by the author, but not yet
   reviewed by a Kannada teacher. Chapter names and units in answers (kg, km) stay in English.
 
+## Next steps
+
+- **Hindi next.** NCERT publishes Hindi-medium editions of the same Class 6 to 8 maths books. Their problems can be
+  extracted, embedded and matched English → Hindi exactly as English → Kannada is now: real textbook Hindi, retrieved and
+  never generated or translated. The language comparison ([eval/languages.md](eval/languages.md)) shows that
+  param2-embedding groups problems by meaning, not by language, so the same method should carry over. After Hindi, the
+  other state-board languages.
+- A Kannada teacher's review of the app's own headings and feedback sentences.
+- More classes and subjects, and an offline build for schools with poor internet (everything already embedded runs
+  from `cache/`).
+
 ## Files
 
 Where to find things, in the event's suggested layout: the code (src) is the `.py` files in the top folder, with `app.py`
