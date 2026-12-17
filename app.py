@@ -573,6 +573,8 @@ def show_chapters(df: pd.DataFrame, names: list[str]):
             line |= {ui("Status"): ("⚠️ " if weak[p] else "") + ui(c["status"]), ui("Most frequent mistake"): ui(SLIP_NAMES[c["slip"]]) if c["slip"] else ""}
         else:
             line[ui("Needs attention")] = f"⚠️ {len(weak[p])}" if weak[p] else ""
+        for name in ("Solved", "Right answers", "Problems read") if who else ():  # one student: status and mistake before the counts
+            line[ui(name)] = line.pop(ui(name))
         out.append(line)
     flagged = [f"- {p[1]}" + ("" if who else f": {', '.join(weak[p])}") for p in rows if weak[p]]
     if flagged:
