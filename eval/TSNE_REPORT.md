@@ -15,6 +15,8 @@ The interactive version of the map, with a tooltip for every dot, is [topic_map.
   forming two separate halves.
 - **Topics form clusters.** A problem's nearest neighbour has the same topic **82%** of the time, against **7%** by
   chance, and the same area of maths **88%** of the time, against 26%. Neither the topics nor the areas were shown to the model.
+- **Problems also group by class.** For a Class 6 Kannada problem, the nearest English problem is from Class 6 89% of
+  the time (section 5).
 - **Geometry separates best; arithmetic topics overlap the most.** Arithmetic topics such as decimals, fractions and adding share a lot of their wording.
 
 ## 1. The whole map, coloured by area of maths
@@ -129,7 +131,52 @@ partly mixed. The clusters are well above the shuffled baseline but far from a p
 kind of problem more than the chapter it was printed in. This matches the map, where geometry has its own region and
 the other three areas share space.
 
-## 5. Caveats
+## 5. The same map, by class (5 to 10)
+
+The same t-SNE layout as above, coloured by class instead of topic: darker blue is a higher class. The full map
+mostly shows that classes mix in every region. Neighbouring shades are hard to tell apart there, so the panels below are the view to read.
+
+![t-SNE map coloured by class](img/tsne_all_problems_by_class.png)
+
+![One panel per class](img/tsne_class_panels.png)
+
+- **Class 5** (light blue) sits mostly in the lower left, among the short arithmetic and measurement stories.
+- **Class 6**, the class Setu is for, spreads over all four areas in small tight groups: one per chapter.
+- **Classes 7 and 8** are the largest and cover most of the map.
+- **Classes 9 and 10** form a few very tight islands, such as trigonometry, probability, surface area and arithmetic
+  progressions. These are topics that appear only in the higher classes.
+
+### Is the nearest problem from the same class?
+
+Measured on the full vectors, not counting a problem's own printed translation.
+
+| Test | Problems | Same class | By chance |
+| --- | --- | --- | --- |
+| Any problem → nearest of all problems | 3,552 | **82%** | 20% |
+| English → nearest Kannada | 1,930 | **74%** | 19% |
+| Kannada → nearest English | 1,622 | **72%** | 19% |
+
+For the Kannada problems of each class, the class their nearest English problem comes from:
+
+| Kannada problems | Problems | Class 5 | Class 6 | Class 7 | Class 8 | Class 9 | Class 10 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Class 5 | 317 | **43%** | 15% | 23% | 13% | 2% | 3% |
+| Class 6 | 250 | 3% | **89%** | 3% | 4% | 1% | 0% |
+| Class 7 | 463 | 5% | 6% | **78%** | 8% | 1% | 2% |
+| Class 8 | 310 | 3% | 3% | 7% | **84%** | 2% | 2% |
+| Class 9 | 94 | 2% | 7% | 4% | 11% | **70%** | 5% |
+| Class 10 | 188 | 3% | 11% | 11% | 8% | 5% | **62%** |
+
+For a Class 6 student, 89% of the nearest English problems are also from Class 6, so the "similar problem" the app
+offers is usually at the right level. Class 5 is the exception: the English books have only 175 Class 5 problems, all from the
+bilingual book, so many Class 5 Kannada problems find their nearest English problem in Classes 6 to 8. This is why
+the app keeps a level guard and shows the class with every result.
+
+Two cautions. Each class has its own chapters, so part of this grouping is the topic grouping again. And an English
+problem whose Kannada twin was not matched as a pair (for example, because its numbers differ) still counts as a
+neighbour, which raises the same-class score a little.
+
+## 6. Caveats
 
 - **Topics and areas were assigned by hand from the chapters.** They are reasonable, but another teacher might group
   some chapters differently (for example, ratio under arithmetic).
@@ -144,6 +191,7 @@ the other three areas share space.
 ```
 .venv/bin/python topics.py      # eval/topics.md and eval/topic_map.html, from cached vectors
 .venv/bin/python evaluate.py    # eval/results.md, including the k-means table
+.venv/bin/python class_map.py   # eval/classes.md and eval/class_map.html, the map by class (run topics.py first)
 ```
 
-The images were taken from `eval/topic_map.html` in a headless browser, at 1.5× resolution in light mode.
+The images were taken from `eval/topic_map.html` and `eval/class_map.html` in a headless browser, at 1.5× resolution in light mode.
