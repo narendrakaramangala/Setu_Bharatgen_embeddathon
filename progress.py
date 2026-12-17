@@ -15,6 +15,7 @@ POINTS = {"view_kn": 1, "attempt": 2, "first_try_correct": 5, "correct_after_hin
 DAILY = {"view_kn", "practise_english"}  # earned once a day for each problem
 ONCE = {"first_try_correct", "correct_after_hint", "fixed_slip_bonus"}  # earned once for each problem
 STAR, LEVEL = 5, 50
+RECENT, MIN_ANSWERS = 5, 3  # a chapter needs attention if fewer than half of the last 5 answers are right, given at least 3
 COLUMNS = ["nickname", "ts", "problem_id", "topic", "action", "correct", "attempt_no", "slip_code"]
 
 
@@ -120,4 +121,33 @@ def class_table(ev: pd.DataFrame, names: list[str]) -> list[dict]:
         tries = mine[mine["action"] == "attempt"]
         out.append({"nickname": n, "attempts": len(tries), "accuracy": float(tries["correct"].mean()) if len(tries) else None,
                     "slip": top_slip(tries["slip_code"]), "stars": stars(mine)})
+    return out
+
+
+def status(right: list, read: int = 0) -> str:
+    """How a chapter is going, from the latest answers only, so that a student who improves is no longer flagged."""
+    last = right[-RECENT:]
+    if not last:
+        return "Read only" if read else "Not started"
+    if len(last) < MIN_ANSWERS:
+        return "Just started"
+    return "Needs attention" if sum(last) / len(last) < 0.5 else "Going well"
+
+
+def chapter_table(ev: pd.DataFrame, where: dict, checkable: dict) -> list[dict]:
+    """One student's progress in each chapter, over all sessions. `where` maps a problem id to (class, chapter) and
+    `checkable` maps (class, chapter), in book order, to the number of problems whose answer the app can check.
+    Chapters not started are listed for the classes the student has used."""
+    ev = ev.assign(place=ev["problem_id"].map(where))
+    ev = ev[ev["place"].notna()]
+    used, out = set(ev["place"]), []
+    for place, total in checkable.items():
+        if place not in used and not (total and place[0] in {p[0] for p in used}):
+            continue
+        mine = ev[ev["place"] == place]
+        tries = mine[mine["action"] == "attempt"]
+        right = tries["correct"].astype(int).tolist()
+        read = mine["problem_id"].nunique()
+        out.append({"class": place[0], "chapter": place[1], "read": read, "solved": int(tries.loc[tries["correct"] == 1, "problem_id"].nunique()),
+                    "total": total, "answers": len(right), "right": sum(right), "slip": top_slip(tries["slip_code"]), "status": status(right, read)})
     return out

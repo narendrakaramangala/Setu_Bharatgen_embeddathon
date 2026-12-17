@@ -101,3 +101,27 @@ def test_top_slip_and_class_table():
     pg.record_attempt("fox", "1", "Time", True, 2)
     fox, owl = pg.class_table(pg.events(), pg.players())
     assert (fox["attempts"], fox["accuracy"], fox["slip"]) == (2, 0.5, "UNIT_MISS") and (owl["attempts"], owl["accuracy"]) == (0, None)
+
+
+def test_chapters_add_up_over_sessions_and_the_flag_clears():
+    where = {"1": (5, "A"), "2": (5, "A"), "3": (5, "B"), "4": (6, "C")}
+    checkable = {(5, "A"): 4, (5, "B"): 0, (5, "D"): 2, (6, "C"): 1, (7, "E"): 3}
+    table = lambda: {c["chapter"]: c for c in pg.chapter_table(pg.events("fox"), where, checkable)}
+    assert table() == {}
+    for n in (1, 2, 3):
+        pg.record_attempt("fox", "1", "T", False, n, "ADD_FOR_MUL", now=DAY - timedelta(days=3))
+    pg.record("fox", "3", "T", "view_kn", now=DAY)
+    pg.record("fox", "typed:abc", "T", "view_kn", now=DAY)  # in no chapter
+    got = table()
+    assert list(got) == ["A", "B", "D"] and (got["A"]["status"], got["A"]["slip"]) == ("Needs attention", "ADD_FOR_MUL")
+    assert (got["B"]["status"], got["D"]["status"]) == ("Read only", "Not started")
+    for p in ("1", "2", "2"):  # a later session; the same problem counts once
+        pg.record_attempt("fox", p, "T", True, 1, now=DAY)
+    a = table()["A"]
+    assert (a["solved"], a["total"], a["answers"], a["right"], a["status"]) == (2, 4, 6, 3, "Going well")
+
+
+@pytest.mark.parametrize("right, status", [([], "Not started"), ([0, 0], "Just started"), ([0, 0, 1], "Needs attention"), ([1, 0, 1], "Going well"),
+                                           ([0, 0, 0, 1, 1, 1], "Going well"), ([1, 1, 1, 0, 0, 0], "Needs attention")])
+def test_status(right, status):
+    assert pg.status(right) == status

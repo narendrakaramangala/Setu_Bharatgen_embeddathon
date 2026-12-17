@@ -367,7 +367,7 @@ def show_summary(df: pd.DataFrame, vecs: np.ndarray):
         show_practice(df.loc[twins], df, "kn", ui("Practise these next"))
 
 
-def show_teacher():
+def show_teacher(df: pd.DataFrame):
     names = progress.players()
     if not names:
         st.info(ui("No nicknames yet."))
@@ -379,6 +379,48 @@ def show_teacher():
                                 ui("Most frequent mistake"): ui(SLIP_NAMES[r["slip"]]) if r["slip"] else "",
                                 **{f"⭐ {ui(t)}": r["stars"].get(t, 0) for t in topics}} for r in rows]), hide_index=True)
     st.caption(ui("Accuracy is the share of all answers that were right, including second tries."))
+    show_chapters(df, names)
+
+
+def show_chapters(df: pd.DataFrame, names: list[str]):
+    """Progress in each chapter over all sessions: the whole group, or one student."""
+    st.subheader(ui("Progress by chapter"))
+    who = st.selectbox(ui("Student"), ["", *names], format_func=lambda n: n or ui("All students"), key="teacher_student")
+    ev, places = progress.events(), list(zip(df["class"].astype(int), df["chapter"]))
+    where = {f"book:{i}": p for i, p in zip(df["id"], places)}
+    count = Counter(places[i] for i in solvable(DATA.stat().st_mtime).index)
+    checkable = {p: count[p] for p in sorted(dict.fromkeys(places), key=lambda p: p[0])}  # book order within a class
+    tables = {n: progress.chapter_table(ev[ev["nickname"] == n], where, checkable) for n in ([who] if who else names)}
+    rows = {}
+    for n, table in tables.items():
+        for c in table:
+            rows.setdefault((c["class"], c["chapter"]), []).append(c | {"nickname": n})
+    rows = {p: rows[p] for p in checkable if p in rows}
+    if not rows:
+        st.info(ui("No chapters started yet."))
+        return
+    weak = {p: [c["nickname"] for c in cs if c["status"] == "Needs attention"] for p, cs in rows.items()}
+    out = []
+    for p, cs in sorted(rows.items(), key=lambda x: -len(weak[x[0]])):  # chapters that need attention first
+        solved, total, answers = (sum(c[k] for c in cs) for k in ("solved", "total", "answers"))
+        line = {ui("Class"): p[0], ui("Chapter"): p[1], ui("Progress"): 100 * solved / total if total else None,
+                ui("Solved"): f"{solved} / {total}" if total else "", ui("Problems read"): sum(c["read"] for c in cs), ui("Answers"): answers,
+                ui("Accuracy"): f"{sum(c['right'] for c in cs) / answers:.0%}" if answers else ""}
+        if who:
+            c = cs[0]
+            line |= {ui("Status"): ("⚠️ " if weak[p] else "") + ui(c["status"]), ui("Most frequent mistake"): ui(SLIP_NAMES[c["slip"]]) if c["slip"] else ""}
+        else:
+            line[ui("Needs attention")] = f"⚠️ {len(weak[p])}" if weak[p] else ""
+        out.append(line)
+    flagged = [f"- {p[1]}" + ("" if who else f": {', '.join(weak[p])}") for p in rows if weak[p]]
+    if flagged:
+        st.warning("\n".join([f"**{ui('Needs attention')}**", "", *flagged]))
+    st.dataframe(pd.DataFrame(out), hide_index=True, column_config={
+        ui("Progress"): st.column_config.ProgressColumn(ui("Progress"), min_value=0, max_value=100, format="%.0f%%")})
+    if not who:
+        st.caption(ui("For all students, the numbers of everyone who used that class are added together."))
+    st.caption(ui("Counts every session so far. The bar shows the problems solved out of those whose answers the app can check; it is empty for a chapter with none. "
+                  "A chapter needs attention when fewer than half of a student's last 5 answers are right, after at least 3 answers."))
 
 
 def new_player():
@@ -506,7 +548,7 @@ def main():
     with summary:
         show_summary(df, vecs)
     with teacher:
-        show_teacher()
+        show_teacher(df)
     if player := st.session_state.get("player"):
         with shelf:
             show_progress(player)

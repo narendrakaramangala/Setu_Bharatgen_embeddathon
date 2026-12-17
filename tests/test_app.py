@@ -181,7 +181,7 @@ def test_check_reads_answers(value, unit, typed, ok):
 def test_labels_file_has_every_heading(monkeypatch, tmp_path):
     with open(app.LABELS, encoding="utf-8-sig") as f:
         keys = [r["key"] for r in csv.DictReader(f)]
-    used = {app.TOPIC_NOTE, "Points", "Level", "Streak", *app.HINTS.values(), *app.SLIP_NAMES.values(), *app.LABEL.values(), *app.load(app.DATA.stat().st_mtime)[0]["topic"]}
+    used = {app.TOPIC_NOTE, "Points", "Level", "Streak", "Going well", "Just started", "Read only", "Not started", *app.HINTS.values(), *app.SLIP_NAMES.values(), *app.LABEL.values(), *app.load(app.DATA.stat().st_mtime)[0]["topic"]}
     used |= {a or b for a, b in re.findall(r"""ui\((?:"([^"]+)"|'([^']+)')\)""", open(app.__file__, encoding="utf-8").read())}
     assert len(keys) == len(set(keys)) and used <= set(keys)
     filled = tmp_path / "labels.csv"
@@ -307,3 +307,20 @@ def test_typed_question_with_nothing_close(at, monkeypatch):
 
 def test_junk_characters_are_hidden_but_joiners_kept():
     assert app.clean_view("\x07The area\uf0b7 \u0c95\u0ccd\u200c") == "The area \u0c95\u0ccd\u200c"
+
+
+def test_teacher_sees_chapters(at):
+    df, _ = app.load(app.DATA.stat().st_mtime)
+    i = app.solvable(app.DATA.stat().st_mtime).index[0]
+    for name in ("fox", "owl"):
+        progress.add_player(name)
+    for n in (1, 2, 3):
+        progress.record_attempt("fox", f"book:{df.at[i, 'id']}", df.at[i, "topic"], False, n, "ADD_FOR_MUL")
+    at.run()
+    assert not at.exception and any(f"{df.at[i, 'chapter']}: fox" in w.value for w in at.warning)
+    top = at.dataframe[1].value.iloc[0]
+    assert top[app.ui("Chapter")] == df.at[i, "chapter"] and top[app.ui("Needs attention")] == "⚠️ 1"
+    at.selectbox(key="teacher_student").set_value("fox").run()
+    assert not at.exception and "Added" in at.dataframe[1].value.iloc[0][app.ui("Most frequent mistake")]
+    at.selectbox(key="teacher_student").set_value("owl").run()
+    assert not at.exception and any(x.value == app.ui("No chapters started yet.") for x in at.info)
