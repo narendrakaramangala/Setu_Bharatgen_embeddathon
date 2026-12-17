@@ -2,7 +2,7 @@
 
 For Class 6 students moving from Kannada medium to English medium. The main direction is English → Kannada: the student
 reads an English problem and sees the Kannada first. Kannada → English is the second mode, "Practise reading English".
-Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at 6 pm IST on 17 Dec.
+Deadline: a working repo, submitted by 9 pm IST on 17 Dec 2026 (extended from 5 pm). The API stops at 6 pm IST on 17 Dec.
 
 ## HARD RULES
 
