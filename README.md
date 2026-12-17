@@ -100,7 +100,7 @@ Open `eval/topic_map.html` in a browser for a t-SNE map coloured by meta-class. 
 fixed patterns read the numbers, units and keywords, and arithmetic does the rest. It uses only the Python standard
 library and always gives the same result for the same text. 
 
-**In the app** the solver is used only to check an answer the student types, for an English problem it can solve. The app says the
+**In the app** the solver is used only to check an answer the student types, and to show the working, for an English problem it can solve. The app says the
 answer comes from fixed rules and can be wrong. If the solver gets different answers from the English and the printed Kannada version,
 the app shows no check. Few problems have one: 77 of the 175 English problems in Class 5 and 6 of the 1,755 in Classes 6 to 10.
 
@@ -121,6 +121,32 @@ later, the solvers gave 46 answers, of which Claude judged 37 right and 9 wrong.
 we have no unseen score for the rules as they are now. The reference answers in
 [data/solver_key.csv](data/solver_key.csv) were worked out by Claude, not the solver, and no person has reviewed them.
 Scores for each case are in [eval/answers_check.md](eval/answers_check.md).
+
+### Mistake feedback and progress
+
+**Mistakes are diagnosed by deterministic rules; Param 2 Embedding chooses the most context-appropriate pre-written feedback sentence. Progress is stored locally; no personal data.**
+
+Under an English problem the solver can work out, the student can try an answer. A first wrong answer gets "check it once more" and, if
+the rules recognise the mistake, a sentence about it. A second wrong answer adds a hint about the operation, and only then can the answer be opened.
+
+- **Naming the mistake.** `feedback.py` compares the wrong answer with what the problem's two numbers give under each operation: added
+  instead of multiplied, ten times too big, wrong unit, numbers swapped, and so on. Of the 83 solvable English problems, 45 have two numbers and one operation.
+  For the others only place-value and unit mistakes can be named.
+- **Choosing the sentence.** [data/feedback_bank.csv](data/feedback_bank.csv) has 38 pre-written sentences. Those that do not fit are left out
+  first: a sentence about money needs money in the problem. The closest to the problem's embedding is shown, Kannada above English. On
+  cosine alone, sentences about money were often picked for problems about litres or kilometres. With the filter, 18 of 114 simulated
+  mistakes leave a choice of two, and the model picked the more specific one 17 times. A larger bank would give it more to choose from.
+- **Points** are never taken away: reading a problem in Kannada 1, an attempt 2, right first time 5, right later 3, right straight after a
+  recognised mistake 3 more, practising English 2. Reading counts once a day per problem, and the bonuses once per problem. Every 50 points is a
+  level, and 5 different problems right in a topic earn a star.
+- **Session summary** names the most frequent mistake and offers two problems with the same topic and operation, or the same operation from another topic if there are too few.
+- **Teacher tab** lists each nickname's answers, accuracy, most frequent mistake and stars. There is no login, so anyone using this copy of the app can open it.
+
+Progress is in `data/progress.db` on the computer that runs the app, and git ignores it. It holds nicknames, times, problem numbers and results. It does not
+hold typed questions or answers. The app asks students not to use their real name, but cannot check.
+
+To write the Kannada feedback, fill in `text_kn` in the bank, keeping placeholders such as `{a}` as they are, and run
+`SETU_ALLOW_API=1 python feedback.py` (one call). Without that step the app still shows the Kannada, ranked by the English text.
 
 ## Scaling and feasibility
 
@@ -237,10 +263,11 @@ calls it is `embed()` in `embed.py`. These files use `embed()`:
 | `topics.py` | the 3,552 problem texts | no, cached |
 | `own_words.py` | 44 questions in a student's own words, and the problem texts | no, cached |
 | `check_answers.py` | the 44 questions and the problem texts, to route the questions | no, cached |
+| `feedback.py`, used by `app.py` | the 38 feedback sentences | one call after the bank is edited |
 | `scale.py` | 192 problem texts, 20 questions and one book, to time them | yes, about 25; none to rewrite the report |
 | `sanity.py` | 24 of the pairs, in three number modes | no, cached |
 
-We made 190 calls in total: 186 succeeded, sending 5,788 texts, and 4 timed out and were sent again; repeats sent only to measure speed and the 80 texts of the retyping test are included. Every call is logged.
+We made 192 calls in total: 188 succeeded, sending 5,829 texts, and 4 timed out and were sent again; repeats sent only to measure speed and the 80 texts of the retyping test are included. Every call is logged.
 The vectors are stored by a hash of the text, so `cache/` does not contain any textbook wording.
 
 New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...` in `.env` and start the app with
@@ -273,5 +300,7 @@ New calls are off by default. To turn on "Type your own", put `PARAM_API_KEY=...
 | `own_words.py`, `data/own_words_eval.csv` | the evaluation with questions in a student's own words |
 | `solver.py` | rule-based solvers and the topic routing; no model calls |
 | `check_answers.py`, `data/solver_key.csv` | the solver check and its reference answers (ids and answers only) |
+| `feedback.py`, `data/feedback_bank.csv` | names the mistake by rules, and picks the sentence |
+| `progress.py` | points, streaks and stars in a local SQLite file |
 | `data/ui_labels_kn.csv` | the app's headings in Kannada, to be filled in by a person |
 | `data/meta_classes.csv` | hand-assigned mapping from topic to meta-class |

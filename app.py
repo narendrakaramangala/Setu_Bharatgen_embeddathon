@@ -4,9 +4,13 @@ Made for a Kannada-medium student reading an English problem: the Kannada versio
 beside it. Kannada to English is the second mode, "Practise reading English". Matching is cosine similarity of
 param2-embedding vectors, already in cache/, so browsing makes no API calls. The app only shows problems that are
 printed in the books. Typing a new question needs one API call and stays off unless SETU_ALLOW_API=1.
+Under an English problem that the rule-based solver can work out, the student can try an answer: feedback.py names the
+mistake by fixed rules, and param2-embedding picks the pre-written sentence. progress.py keeps points and stars locally.
 Headings come from data/ui_labels_kn.csv where a Kannada text has been filled in, and are in English otherwise.
 """
+import hashlib
 import re
+from collections import Counter
 from html import escape
 from pathlib import Path
 
@@ -14,10 +18,12 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+import progress
 from embed import api_allowed, embed
 from extract import numbers
+from feedback import BANK, bank_vectors, contexts, detect_slip, load_bank, operands, operation, pick, values_for, working
 from language import LABEL, detect
-from solver import UNITS, Result, check, clean, number_words, pretty, route, solve
+from solver import MIN_VOTES, UNITS, VOTERS, Case, Result, check, clean, number_words, parse_answer, pretty, route, solve
 from topics import with_topics
 
 DATA = Path(__file__).resolve().parent / "data" / "problems.csv"
@@ -29,6 +35,14 @@ SAME_TOPIC_MIN = 0.60
 # A pasted question is taken to be a printed one only if it is this close and has the same numbers. Different questions
 # in the books with the same numbers reach 0.969.
 SAME_TEXT_MIN = 0.97
+HINTS = {"ADD": "Hint: add. Put the two amounts together.", "SUB": "Hint: subtract. Find what is left, or how many more.",
+         "MUL": "Hint: multiply. The same amount is repeated.", "DIV": "Hint: divide. Split the whole into equal parts.",
+         None: "Hint: read the problem once more. Underline each number and what is asked."}
+SLIP_NAMES = {"ADD_FOR_MUL": "Added instead of multiplying", "MUL_FOR_ADD": "Multiplied instead of adding",
+              "SUB_FOR_ADD": "Subtracted instead of adding", "ADD_FOR_SUB": "Added instead of subtracting",
+              "MUL_FOR_DIV": "Multiplied instead of dividing", "DIV_FOR_MUL": "Divided instead of multiplying",
+              "PLACE_VALUE": "Ten times too big or too small", "UNIT_MISS": "Wrong or missing unit",
+              "ORDER_SWAP": "Numbers in the wrong order", "UNKNOWN": "Other mistakes"}
 LEVEL_GAP = 1  # a problem that is not a translation must be at most this many classes away
 TOPIC_NOTE = "This is the closest problem on the same topic, not a translation. The story and numbers can be different."
 
@@ -145,23 +159,87 @@ def worked_answer(text: str, case, twin=None) -> Result | None:
     return r
 
 
-def show_check(r: Result, key: str):
-    st.subheader(ui("Check your answer"))
-    with st.form(f"check_{key}"):
-        typed = st.text_input(ui("Your answer"), key=f"answer_{key}", max_chars=60)
-        st.form_submit_button(ui("Check"))
-    if typed.strip():
-        ok = check(r, typed)
-        if ok:
-            st.success(ui("Your answer matches ours."))
-        else:
-            if ok is None:
-                st.info(ui("Write your answer as a number. Add the unit if there is one."))
-            else:
-                st.warning(ui("Your answer is different from ours. Read the problem again."))
-            with st.expander(ui("Show our answer")):
-                st.write(pretty(r))
-    st.caption(ui("Our answer is worked out by fixed rules, not taken from the book. It can be wrong, so ask your teacher if you are not sure."))
+@st.cache_data
+def bank(mtime: float, online: bool) -> tuple[pd.DataFrame, np.ndarray]:
+    rows = load_bank()
+    return rows, bank_vectors(rows)
+
+
+def sentence(slip: str, kind: str, query: np.ndarray, values: dict, fits: set[str]):
+    """Show the best pre-written sentence for a slip: Kannada first, English below."""
+    best = pick(*bank(BANK.stat().st_mtime, api_allowed()), slip, kind, query, values, fits)
+    if best and best["kn"]:
+        st.write(best["kn"])
+        st.caption(best["en"])
+    elif best:
+        st.write(best["en"])
+
+
+def tries(pid: str) -> dict:
+    """What has happened with this problem in this session."""
+    return st.session_state.setdefault("tries", {}).setdefault(pid, {"wrong": 0, "slip": None, "last": None, "solved": False, "shown": False,
+                                                                    "unread": False, "child": None})
+
+
+def submit(box: str, pid: str, r: Result, numbers, about: dict):
+    """Judge one answer: runs when the student presses Check."""
+    t, typed = tries(pid), st.session_state.get(box, "").strip()
+    if not typed or t["solved"] or t["shown"] or typed == t["last"]:
+        return
+    child, ok = parse_answer(typed), check(r, typed)
+    if ok is None and (child is None or not hasattr(r.value, "denominator") or isinstance(r.value, bool)):
+        t["unread"] = True  # not an answer, so it does not count
+        return
+    ok, before = bool(ok), t["slip"]
+    slip = None if ok else detect_slip(numbers, r, child) if child else "UNKNOWN"
+    t.update(unread=False, last=typed, slip=slip, solved=ok, wrong=t["wrong"] + (not ok), child=child)
+    n = t["count"] = t.get("count", 0) + 1
+    st.session_state.setdefault("session", []).append(about | {"pid": pid, "slip": slip, "values": values_for(numbers, r, child)})
+    if player := st.session_state.get("player"):
+        progress.record_attempt(player, pid, about["topic"], ok, n, slip, before)
+
+
+def show_answer_box(text: str, query: np.ndarray, r: Result, case: Case, pid: str, topic: str, cls, key: str):
+    """The answer box with feedback: check again, then a hint, then the answer."""
+    numbers = operands(text, case, r)
+    op = operation(*numbers, r.value, r.note) if numbers else None
+    about = {"topic": topic, "op": op, "class": cls, "query": query, "contexts": contexts(text)}
+    t, box = tries(pid), f"answer_{key}_{pid}"
+    done = t["solved"] or t["shown"]
+    with st.form(f"check_{key}_{pid}"):
+        st.text_input(ui("Your answer"), key=box, max_chars=60, disabled=done)
+        st.form_submit_button(ui("Check"), disabled=done, on_click=submit, args=(box, pid, r, numbers, about))
+    if t["solved"]:
+        st.success(ui("✓ Correct!"))
+    elif t["unread"]:
+        st.info(ui("Write your answer as a number. Add the unit if there is one."))
+    if t["wrong"] and not done:
+        st.warning(ui("Check it once more"))
+        if t["slip"] != "UNKNOWN":
+            sentence(t["slip"], "attempt", query, values_for(numbers, r, t["child"]), about["contexts"])
+        if t["wrong"] >= 2:
+            st.info(ui(HINTS[op]))
+    if not done:
+        st.button(ui("Show the answer"), key=f"show_{key}_{pid}", disabled=t["wrong"] < 2, on_click=lambda: t.update(shown=True))
+    else:
+        st.markdown(f"**{working(numbers, r) or pretty(r)}**")
+        if not op:
+            st.write(ui(r.note))
+        st.caption(ui("Our answer is worked out by fixed rules, not taken from the book. It can be wrong, so ask your teacher if you are not sure."))
+
+
+def voted_topic(scores: np.ndarray, topics: pd.Series) -> str:
+    """The topic of a typed question: the one at least 3 of its 5 nearest problems share, as in solver.route()."""
+    (topic, votes), = Counter(topics.iloc[np.argsort(-scores, kind="stable")[:VOTERS]]).most_common(1)
+    return topic if votes >= MIN_VOTES else ""
+
+
+def seen(pid: str, topic: str, action: str):
+    """Points for reading a problem, if a nickname is chosen."""
+    player, done = st.session_state.get("player"), st.session_state.setdefault("seen", set())
+    if player and (pid, action) not in done:
+        progress.record(player, pid, topic, action)
+        done.add((pid, action))
 
 
 def show_english(text: str, query: np.ndarray, df: pd.DataFrame, vecs: np.ndarray, row, figures: bool, key: str):
@@ -186,10 +264,17 @@ def show_english(text: str, query: np.ndarray, df: pd.DataFrame, vecs: np.ndarra
                         f'<div class="setu-text" lang="en">{escape(clean_view(text))}</div></div>', unsafe_allow_html=True)
             if row is not None:
                 st.caption(f"{ui('We found your problem in the book:')} {source(row)}")
-    case = route(row["topic"]) if row is not None else route(scores=(vecs @ query).tolist(), topics=df["topic"].tolist())
+    if row is not None:
+        pid, topic, case = f"book:{row['id']}", row["topic"], route(row["topic"])
+    else:
+        pid, topic = "typed:" + hashlib.sha256(text.encode()).hexdigest()[:12], voted_topic(vecs @ query, df["topic"])
+        case = route(topic) if topic else Case.UNSOLVABLE
     answer = worked_answer(text, case, first.iloc[0] if same else None)
     if answer:
-        show_check(answer, f"{key}_{abs(hash(text))}")
+        with left if same else right:  # under the problem it belongs to, not under three similar ones
+            show_answer_box(text, query, answer, case, pid, topic, None if row is None else int(row["class"]), key)
+    if len(first):
+        seen(pid, topic, "view_kn")
     if len(more):
         show_practice(more, df, "kn", ui("More problems like this, in Kannada"))
 
@@ -198,12 +283,12 @@ def show_matches(hits: pd.DataFrame, lang: str, row) -> pd.DataFrame:
     """Show the chosen match and return up to three more problems that are similar enough and at the same level."""
     best, kind = choose(hits, row)
     if best is None:
-        st.info(f"No {NAMES[lang]} problem at this level yet")
+        st.info(ui(f"No {NAMES[lang]} problem at this level yet"))
         return hits.head(0)
-    card(best, {"same": f"The same problem in {NAMES[lang]}",
-                "meta": "Related topic (same area), not a translation"}.get(kind, f"The closest problem in {NAMES[lang]}"))
+    card(best, ui({"same": f"The same problem in {NAMES[lang]}",
+                "meta": "Related topic (same area), not a translation"}.get(kind, f"The closest problem in {NAMES[lang]}")))
     if kind == "topic":
-        st.info(TOPIC_NOTE)
+        st.info(ui(TOPIC_NOTE))
     return near_level(hits, row).drop(index=best.name, errors="ignore").head(3)
 
 
@@ -225,14 +310,109 @@ def show_typed(query: np.ndarray, df: pd.DataFrame, vecs: np.ndarray, target: st
         hits = rank(query, df, vecs, lang, figures)
         close[lang] = hits[hits["score"] >= SAME_TOPIC_MIN].head(3)
     if all(c.empty for c in close.values()):
-        st.warning("We couldn't find a close problem in our books. Try adding more detail, or choose a problem from the book.")
+        st.warning(ui("We couldn't find a close problem in our books. Try adding more detail, or choose a problem from the book."))
         return
     for lang, c in close.items():
         if len(c):
-            show_practice(c, df, lang, f"The closest problems in {NAMES[lang]}")
+            show_practice(c, df, lang, ui(f"The closest problems in {NAMES[lang]}"))
         else:
-            st.info(f"We couldn't find a close problem in {NAMES[lang]}.")
-    st.info("These are similar problems, not translations of yours. The story and numbers can be different.")
+            st.info(ui(f"We couldn't find a close problem in {NAMES[lang]}."))
+    st.info(ui("These are similar problems, not translations of yours. The story and numbers can be different."))
+
+
+@st.cache_data
+def solvable(mtime: float) -> pd.Series:
+    """For each English problem the solver can work out: its one operation, or "" if it has more than one step."""
+    df, out = load(mtime)[0], {}
+    for i, r in df[(df["lang"] == "en")].iterrows():
+        case = route(r["topic"])
+        if case is not Case.UNSOLVABLE and (a := worked_answer(r["text"], case)):
+            numbers = operands(r["text"], case, a)
+            out[i] = operation(*numbers, a.value, a.note) if numbers else ""
+    return pd.Series(out, dtype=object)
+
+
+def to_practise(df: pd.DataFrame, vecs: np.ndarray, ops: pd.Series, last: dict, mean: np.ndarray, skip: set, n: int = 2) -> pd.DataFrame:
+    """Problems with the same topic and operation as `last`, closest to the session first. If there are too few, the
+    same operation from another topic fills the gap. Only problems with a Kannada version are used."""
+    pool = df.loc[ops.index[ops == (last["op"] or "")]]
+    pool = pool[pool["pair_id"].notna() & ~pool["needs_figure"] & ~("book:" + pool["id"].astype(str)).isin(skip)]
+    if last["class"]:
+        pool = pool[(pool["class"] - last["class"]).abs() <= LEVEL_GAP]
+    if not last["op"]:
+        pool = pool[pool["topic"] == last["topic"]]
+    pool = pool.assign(other=pool["topic"] != last["topic"], score=vecs[pool.index] @ mean)
+    return pool.sort_values(["other", "score"], ascending=[True, False]).head(n)
+
+
+def show_summary(df: pd.DataFrame, vecs: np.ndarray):
+    session = st.session_state.get("session", [])
+    if not session:
+        st.info(ui("Answer a problem first. Your summary will appear here."))
+        return
+    slips = [x["slip"] for x in session if x["slip"]]
+    st.write(f"{ui('Answers')}: {len(session)} · {ui('Correct')}: {len(session) - len(slips)}")
+    if not slips:
+        st.success(ui("No mistakes in this session."))
+        return
+    st.table(pd.DataFrame([{ui("Mistake"): ui(SLIP_NAMES[s]), ui("Times"): n} for s, n in Counter(slips).most_common()]).set_index(ui("Mistake")))
+    top = progress.top_slip(slips)
+    last = [x for x in session if x["slip"] == top][-1]
+    mean = np.mean(list({x["pid"]: x["query"] for x in session}.values()), axis=0)
+    mean = mean / np.linalg.norm(mean)
+    sentence(top, "summary", mean, last["values"], set().union(*(x["contexts"] for x in session if x["slip"] == top)))
+    found = to_practise(df, vecs, solvable(DATA.stat().st_mtime), last, mean, {x["pid"] for x in session})
+    if len(found):
+        twins = [df.index[(df["pair_id"] == p) & (df["lang"] == "kn")][0] for p in found["pair_id"]]
+        show_practice(df.loc[twins], df, "kn", ui("Practise these next"))
+
+
+def show_teacher():
+    names = progress.players()
+    if not names:
+        st.info(ui("No nicknames yet."))
+        return
+    rows = progress.class_table(progress.events(), names)
+    topics = sorted({t for r in rows for t in r["stars"]})
+    st.dataframe(pd.DataFrame([{ui("Nickname"): r["nickname"], ui("Answers"): r["attempts"],
+                                ui("Accuracy"): "" if r["accuracy"] is None else f"{r['accuracy']:.0%}",
+                                ui("Most frequent mistake"): ui(SLIP_NAMES[r["slip"]]) if r["slip"] else "",
+                                **{f"⭐ {ui(t)}": r["stars"].get(t, 0) for t in topics}} for r in rows]), hide_index=True)
+    st.caption(ui("Accuracy is the share of all answers that were right, including second tries."))
+
+
+def new_player():
+    if name := progress.add_player(st.session_state.get("new_nickname", "")):
+        st.session_state["player"] = name
+        new_session()
+    st.session_state["new_nickname"] = ""
+
+
+def new_session():
+    for k in ("tries", "session", "seen"):
+        st.session_state.pop(k, None)
+    for k in [k for k in st.session_state if str(k).startswith("answer_")]:
+        del st.session_state[k]
+
+
+def show_player():
+    st.selectbox(ui("Nickname"), ["", *progress.players()], key="player", on_change=new_session, format_func=lambda n: n or ui("No nickname"))
+    with st.expander(ui("Add a nickname")):
+        st.text_input(ui("New nickname"), key="new_nickname", max_chars=20, help=ui("Make one up. Do not use your real name."))
+        st.button(ui("Add"), on_click=new_player)
+
+
+def show_progress(player: str):
+    ev = progress.events(player)
+    total, shelf = progress.points(ev), progress.stars(ev)
+    for spot, name, value in zip(st.columns(3), ("Points", "Level", "Streak"), (total, progress.level(total), progress.streak(ev))):
+        spot.metric(ui(name), value)
+    st.progress(total % progress.LEVEL / progress.LEVEL)
+    st.markdown(f"**{ui('Star shelf')}**")
+    for topic, n in shelf.items():
+        st.write(f"{'⭐' * min(n, 5)}{f' × {n}' if n > 5 else ''} {ui(topic)}")
+    if not shelf:
+        st.caption(ui("Five right answers in a topic earn a star."))
 
 
 def tidy_paste(text: str) -> str:
@@ -243,7 +423,7 @@ def tidy_paste(text: str) -> str:
 def show_asked(asked: str, df: pd.DataFrame, vecs: np.ndarray, figures: bool):
     """Results for a typed question. The language is detected, so the order follows the question, not the sidebar."""
     found, text = detect(asked), tidy_paste(asked)
-    st.caption(f"{ui('Detected language:')} {LABEL[found]}" if found else ui("We could not tell which language this is."))
+    st.caption(f"{ui('Detected language:')} {ui(LABEL[found])}" if found else ui("We could not tell which language this is."))
     try:
         query = embed([text])[0]
     except RuntimeError:
@@ -273,6 +453,8 @@ def main():
     df, vecs = load(DATA.stat().st_mtime)
 
     with st.sidebar:
+        show_player()
+        shelf = st.container()  # filled at the end, so that it counts what happens in this run
         lang = st.radio(ui("My problem is in"), ["en", "kn"], format_func=lambda x: ui(NAMES[x]),
                         captions=["", ui("Practise reading English")])
         classes = sorted(df.loc[df["lang"] == lang, "class"].unique())
@@ -285,7 +467,7 @@ def main():
     else:
         st.header(ui("Practise reading English"))
         st.write(ui("Read a problem in Kannada, then see it in English."))
-    browse, ask = st.tabs([ui("Choose a problem"), ui("Type your own")])
+    browse, ask, summary, teacher = st.tabs([ui("Choose a problem"), ui("Type your own"), ui("Session summary"), ui("Teacher")])
     with browse:
         pool = df[(df["lang"] == lang) & (df["class"] == cls) & (figures | ~df["needs_figure"])]
         words = st.text_input(ui("Find problems with these words (optional)"), key=f"words_{lang}")
@@ -302,11 +484,12 @@ def main():
                 hits = hits[figures | ~hits["needs_figure"] | (hits["pair_id"] == row["pair_id"]).fillna(False).astype(bool)]
                 left, right = st.columns(2)
                 with left:
-                    card(row, f"Your problem in {NAMES[lang]}")
+                    card(row, ui(f"Your problem in {NAMES[lang]}"))
+                seen(f"book:{row['id']}", row["topic"], "practise_english")
                 with right:
                     more = show_matches(hits, target, row)
                 if len(more):
-                    show_practice(more, df, target, f"More like this in {NAMES[target]}")
+                    show_practice(more, df, target, ui(f"More like this in {NAMES[target]}"))
     with ask:
         ready = api_allowed()
         if not ready:
@@ -320,6 +503,13 @@ def main():
         asked = st.session_state.get("asked", "")
         if ready and asked.strip():
             show_asked(asked, df, vecs, figures)
+    with summary:
+        show_summary(df, vecs)
+    with teacher:
+        show_teacher()
+    if player := st.session_state.get("player"):
+        with shelf:
+            show_progress(player)
 
 
 if __name__ == "__main__":

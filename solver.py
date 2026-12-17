@@ -854,6 +854,21 @@ def pretty(r: Result) -> str:
     return str(Result(v, r.unit))
 
 
+def parse_answer(typed: str) -> Result | None:
+    """The number and unit in a typed answer: Kannada digits, 2 1/4, 8 kg 250 g, ₹16. None if there is not exactly one amount."""
+    t = clean(typed)
+    parts = [(m[0], UNIT_RE.match(t[m.end():].lstrip(" ,/-"))) for m in re.finditer(_NUMBER, t)]
+    try:
+        values = [to_fraction(x) for x, _ in parts]
+    except ZeroDivisionError:
+        return None
+    units = [u.lastgroup if u else "" for _, u in parts]
+    if not parts or len(parts) > 1 and ("" in units or len({UNITS[u][0] for u in units}) > 1):
+        return None
+    first = units[0] or ("rs" if "₹" in t else "")
+    return Result(sum(v * UNITS[u][1] for v, u in zip(values, units)) / UNITS[first][1] if len(parts) > 1 else values[0], first)
+
+
 def check(r: Result, typed: str) -> bool | None:
     """Does a typed answer agree with the worked-out one? None if it cannot be read, or needs a unit."""
     t = clean(typed)
@@ -870,22 +885,14 @@ def check(r: Result, typed: str) -> bool | None:
         h, minute = map(int, r.value.split(":"))
         same_half = not m[3] or (m[3] == "p") == (h >= 12)
         return int(m[1]) % 12 == h % 12 and int(m[2] or 0) == minute and same_half
-    parts = [(m[0], UNIT_RE.match(t[m.end():].lstrip(" ,/-"))) for m in re.finditer(_NUMBER, t)]
-    if not parts:
+    got = parse_answer(typed)
+    if got is None:
         return None
     kind, size = UNITS.get(r.unit, ("", 1))
-    units = [u.lastgroup if u else None for _, u in parts]
-    try:
-        values = [to_fraction(x) for x, _ in parts]
-    except ZeroDivisionError:
-        return None
-    if len(parts) > 1:  # "8 kg 250 g"
-        if any(u is None or UNITS[u][0] != kind for u in units):
-            return None
-        return sum(v * UNITS[u][1] for v, u in zip(values, units)) == r.value * size
-    if units[0]:
-        return UNITS[units[0]][0] == kind and values[0] * UNITS[units[0]][1] == r.value * size if kind else values[0] == r.value
+    if got.unit and kind:
+        own_kind, own_size = UNITS[got.unit]
+        return own_kind == kind and got.value * own_size == r.value * size
     # no unit: right if it fits the worked-out unit. 8.25 for 8250 g may be right in kg, so ask for the unit.
-    if values[0] == r.value:
+    if got.value == r.value:
         return True
-    return None if any(k == kind and values[0] * s == r.value * size for k, s in UNITS.values()) else False
+    return None if any(k == kind and got.value * s == r.value * size for k, s in UNITS.values()) else False

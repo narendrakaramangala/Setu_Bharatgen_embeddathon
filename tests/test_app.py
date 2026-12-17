@@ -11,13 +11,16 @@ from streamlit.testing.v1 import AppTest
 
 import app
 import embed
+import progress
+from feedback import operands, operation
 from solver import Case, Result, check
 
 pytestmark = pytest.mark.skipif(not app.DATA.exists(), reason="run extract.py first")
 
 
 @pytest.fixture
-def at(monkeypatch):
+def at(monkeypatch, tmp_path):
+    monkeypatch.setattr(progress, "DB", tmp_path / "progress.db")
     monkeypatch.delenv("SETU_ALLOW_API", raising=False)
     monkeypatch.setattr(embed.requests, "post", lambda *a, **k: pytest.fail("the app called the API"))
     return AppTest.from_file("../app.py", default_timeout=60).run()
@@ -54,7 +57,7 @@ def test_similar_kannada_problems_are_labelled(at):
     assert not same and 0 < len(first) <= 3 and not set(first.index) & set(more.index)
     for hits in (first, more):
         assert (hits.score >= app.SAME_TOPIC_MIN).all() and ((hits["class"] - 6).abs() <= 1).all()
-    at.sidebar.selectbox[0].set_value(6).run()
+    at.sidebar.selectbox[1].set_value(6).run()
     at.main.selectbox[0].set_value(i).run()
     assert page(at).count("Similar problem in Kannada, not a translation") == len(first)
     assert "The same problem" not in page(at)
@@ -67,18 +70,97 @@ def test_every_printed_kannada_version_is_shown():
         assert same and list(first["pair_id"]) == [df.at[i, "pair_id"]]
 
 
-def test_answer_check(at):
-    df, vecs = app.load(app.DATA.stat().st_mtime)
-    pool = df[(df["class"] == 5) & (df.lang == "en") & ~df.needs_figure]
-    i, r = next((i, r) for i, t in pool.iterrows() if (r := app.worked_answer(t["text"], app.route(t["topic"]))) and isinstance(r.value, Fraction))
+def find(at, op):
+    """A Class 5 problem that needs this operation, chosen in the app: its answer and two numbers."""
+    df, _ = app.load(app.DATA.stat().st_mtime)
+    for i, t in df[(df["class"] == 5) & (df.lang == "en") & ~df.needs_figure].iterrows():
+        r = app.worked_answer(t["text"], case := app.route(t["topic"]))
+        numbers = operands(t["text"], case, r) if r else None
+        if numbers and operation(*numbers, r.value, r.note) == op and r.unit in ("", "rs"):
+            at.main.selectbox[0].set_value(i).run()
+            return r, numbers
+    pytest.fail(f"no problem for {op}")
+
+
+def answer(at, text):
+    next(x for x in at.text_input if x.label == app.ui("Your answer")).set_value(str(text))
+    next(b for b in at.button if b.label == app.ui("Check")).click().run()
+    assert not at.exception
+
+
+def show_button(at):
+    return next((b for b in at.button if b.label == app.ui("Show the answer")), None)
+
+
+def join(at, name="fox"):
+    next(x for x in at.text_input if x.label == app.ui("New nickname")).set_value(name)
+    next(b for b in at.button if b.label == app.ui("Add")).click().run()
+    assert not at.exception and at.sidebar.selectbox[0].value == name
+
+
+def test_wrong_wrong_then_the_answer(at):
+    r, (a, b) = find(at, "MUL")
+    assert show_button(at).disabled
+    answer(at, a + b)
+    assert at.warning[0].value == app.ui("Check it once more") and "You added" in page(at) and show_button(at).disabled
+    assert not any(i.value == app.ui(app.HINTS["MUL"]) for i in at.info)
+    answer(at, a + b)  # the same answer again is not a second try
+    assert show_button(at).disabled
+    answer(at, r.value * 10)
+    assert "ten times" in page(at) and any(i.value == app.ui(app.HINTS["MUL"]) for i in at.info) and not show_button(at).disabled
+    assert f"= {app.pretty(r)}" not in page(at)
+    show_button(at).click().run()
+    assert f"= {app.pretty(r)}" in page(at) and show_button(at) is None
+    assert next(x for x in at.text_input if x.label == app.ui("Your answer")).disabled
+
+
+def test_right_after_a_slip_earns_the_bonus(at):
+    join(at)
+    r, (a, b) = find(at, "ADD")
+    before = progress.points(progress.events("fox"))
+    answer(at, "no idea")
+    assert progress.points(progress.events("fox")) == before  # not an answer
+    answer(at, abs(a - b))
+    answer(at, r.value)
+    assert at.success[0].value == app.ui("✓ Correct!") and f"= {app.pretty(r)}" in page(at)
+    ev = progress.events("fox")
+    assert progress.points(ev) == before + 2 + 2 + 3 + 3 and list(ev["slip_code"].dropna()) == ["SUB_FOR_ADD"]
+    assert at.metric[0].value == str(progress.points(ev))
+    assert any(x.value == app.ui("Practise these next") for x in at.subheader)
+    at.run()
+    assert progress.points(progress.events("fox")) == progress.points(ev)  # reloading gives nothing
+
+
+def test_without_a_nickname_nothing_is_stored(at):
+    r, _ = find(at, "ADD")
+    answer(at, r.value)
+    assert at.success and not progress.DB.exists()
+
+
+def test_changing_the_player_starts_a_new_session(at):
+    join(at)
+    r, _ = find(at, "ADD")
+    answer(at, r.value)
+    join(at, "owl")
+    assert not any(x.value == app.ui("✓ Correct!") for x in at.success) and progress.players() == ["fox", "owl"]
+    assert progress.points(progress.events("owl")) <= 1
+
+
+def test_no_box_when_the_problem_cannot_be_solved(at):
+    df, _ = app.load(app.DATA.stat().st_mtime)
+    ok = app.solvable(app.DATA.stat().st_mtime)
+    i = df.index[(df["class"] == 5) & (df.lang == "en") & ~df.needs_figure & ~df.index.isin(ok.index)][0]
     at.main.selectbox[0].set_value(i).run()
-    def answer(text):
-        next(x for x in at.text_input if x.label == "Your answer").set_value(text)
-        next(b for b in at.button if b.label == "Check").click().run()
-    answer(app.pretty(r))
-    assert any("matches ours" in x.value for x in at.success)
-    answer("987654")
-    assert any("different from ours" in x.value for x in at.warning) and not at.success
+    assert not any(x.label == app.ui("Your answer") for x in at.text_input)
+
+
+def test_practice_matches_topic_and_operation():
+    df, vecs = app.load(app.DATA.stat().st_mtime)
+    ops = app.solvable(app.DATA.stat().st_mtime)
+    i = ops.index[(ops == "MUL") & (df.loc[ops.index, "topic"] == "Multiplying and dividing")][0]
+    pid = f"book:{df.at[i, 'id']}"
+    got = app.to_practise(df, vecs, ops, {"op": "MUL", "topic": df.at[i, "topic"], "class": 5}, vecs[i], {pid})
+    assert len(got) == 2 and i not in got.index and (ops[got.index] == "MUL").all() and (got["topic"] == df.at[i, "topic"]).all()
 
 
 def test_no_answer_when_the_two_languages_disagree():
@@ -99,7 +181,8 @@ def test_check_reads_answers(value, unit, typed, ok):
 def test_labels_file_has_every_heading(monkeypatch, tmp_path):
     with open(app.LABELS, encoding="utf-8-sig") as f:
         keys = [r["key"] for r in csv.DictReader(f)]
-    used = {a or b for a, b in re.findall(r"""ui\((?:"([^"]+)"|'([^']+)')\)""", open(app.__file__, encoding="utf-8").read())}
+    used = {app.TOPIC_NOTE, "Points", "Level", "Streak", *app.HINTS.values(), *app.SLIP_NAMES.values(), *app.LABEL.values(), *app.load(app.DATA.stat().st_mtime)[0]["topic"]}
+    used |= {a or b for a, b in re.findall(r"""ui\((?:"([^"]+)"|'([^']+)')\)""", open(app.__file__, encoding="utf-8").read())}
     assert len(keys) == len(set(keys)) and used <= set(keys)
     filled = tmp_path / "labels.csv"
     filled.write_text("key,kn\nCheck,ಕನ್ನಡ\nClass,\n", encoding="utf-8-sig")
@@ -112,9 +195,9 @@ def test_labels_file_has_every_heading(monkeypatch, tmp_path):
 
 
 def test_every_class_can_be_chosen(at):
-    assert at.sidebar.selectbox[0].options == [str(c) for c in range(5, 11)]
+    assert at.sidebar.selectbox[1].options == [str(c) for c in range(5, 11)]
     for c in range(5, 11):
-        at.sidebar.selectbox[0].set_value(c).run()
+        at.sidebar.selectbox[1].set_value(c).run()
         assert not at.exception and f"Class {c} maths" in page(at)
 
 
@@ -122,7 +205,7 @@ def test_every_class_can_be_chosen(at):
 def test_level_guard(practise, cls):
     """Anything that is not the same problem is within one class and similar enough; otherwise the app says so."""
     at = practise
-    at.sidebar.selectbox[0].set_value(cls).run()
+    at.sidebar.selectbox[1].set_value(cls).run()
     df, vecs = app.load(app.DATA.stat().st_mtime)
     seen = {}
     for i in df.index[(df["class"] == cls) & (df["lang"] == "kn") & ~df.needs_figure]:

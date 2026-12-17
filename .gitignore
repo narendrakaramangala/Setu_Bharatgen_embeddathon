@@ -10,6 +10,7 @@ data/*.jsonl
 !data/own_words_eval.csv
 !data/solver_key.csv
 !data/ui_labels_kn.csv
+!data/feedback_bank.csv
 *.pdf
 *.zip
 *textbooks*/
@@ -17,6 +18,7 @@ Param_Embeddings_Lab_NKC.ipynb
 
 # runtime
 logs/
+data/progress.db*
 __pycache__/
 .pytest_cache/
 .venv/

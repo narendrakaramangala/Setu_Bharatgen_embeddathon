@@ -1,0 +1,39 @@
+id,slip_code,kind,context,text_kn,text_en
+add_for_mul_attempt_money,ADD_FOR_MUL,attempt,money,,You added {a} and {b}. Each thing costs the same amount. How much do they all cost together?
+add_for_mul_attempt_general,ADD_FOR_MUL,attempt,general,,"You added {a} and {b}. Look for the word ""each"" or ""every"". The same number is repeated many times."
+add_for_mul_summary_money,ADD_FOR_MUL,summary,money,,"You sometimes added a price and a number of things. When every thing has the same price, multiply."
+add_for_mul_summary_general,ADD_FOR_MUL,summary,general,,You sometimes added when there were equal groups. Equal groups mean multiply.
+mul_for_add_attempt_money,MUL_FOR_ADD,attempt,money,,You multiplied {a} and {b}. These are two different amounts of money. What do they make when put together?
+mul_for_add_attempt_general,MUL_FOR_ADD,attempt,general,,"You multiplied {a} and {b}. Here two different amounts are put together, not equal groups."
+mul_for_add_summary_money,MUL_FOR_ADD,summary,money,,"You sometimes multiplied two amounts of money. To find the total spent, add them."
+mul_for_add_summary_general,MUL_FOR_ADD,summary,general,,You sometimes multiplied when two different amounts were put together. Putting together means add.
+sub_for_add_attempt_length,SUB_FOR_ADD,attempt,length,,"You took one length away from the other. Are the two lengths joined, or is one cut off?"
+sub_for_add_attempt_general,SUB_FOR_ADD,attempt,general,,"You took one number away from the other. Does the problem ask for the total, or for what is left?"
+sub_for_add_summary_length,SUB_FOR_ADD,summary,length,,"You sometimes subtracted lengths or distances that should be joined. To find the whole length, add."
+sub_for_add_summary_general,SUB_FOR_ADD,summary,general,,"You sometimes subtracted when the problem asked for a total. Words like ""total"" and ""altogether"" mean add."
+add_for_sub_attempt_money,ADD_FOR_SUB,attempt,money,,"You added {a} and {b}. Is money coming in here, or being spent?"
+add_for_sub_attempt_general,ADD_FOR_SUB,attempt,general,,"You added {a} and {b}. Does the problem ask for the total, or for how many are left or how many more?"
+add_for_sub_summary_money,ADD_FOR_SUB,summary,money,,"You sometimes added money that was spent. To find the money left, subtract."
+add_for_sub_summary_general,ADD_FOR_SUB,summary,general,,You sometimes added when the problem asked what is left or how many more. Those questions mean subtract.
+mul_for_div_attempt_sharing,MUL_FOR_DIV,attempt,sharing,,"You multiplied {a} and {b}. When things are shared equally, does each person get more than the whole or less?"
+mul_for_div_attempt_general,MUL_FOR_DIV,attempt,general,,You multiplied {a} and {b}. The whole is split into equal parts. Can one part be bigger than the whole?
+mul_for_div_summary_sharing,MUL_FOR_DIV,summary,sharing,,You sometimes multiplied when things were shared equally. Sharing equally means divide.
+mul_for_div_summary_general,MUL_FOR_DIV,summary,general,,You sometimes multiplied when a whole was split into equal parts. Splitting equally means divide.
+div_for_mul_attempt_money,DIV_FOR_MUL,attempt,money,,"You divided. The price of one thing is given. Will many things cost more than one, or less?"
+div_for_mul_attempt_general,DIV_FOR_MUL,attempt,general,,"You divided. The size of one group is given, and there are many groups. Will the total be bigger or smaller than one group?"
+div_for_mul_summary_money,DIV_FOR_MUL,summary,money,,"You sometimes divided when the price of one thing was given. To find the cost of many, multiply."
+div_for_mul_summary_general,DIV_FOR_MUL,summary,general,,"You sometimes divided when the size of each group was given. To find the total, multiply."
+place_value_attempt_money,PLACE_VALUE,attempt,money,,{child} is ten times too big or too small. Check the zeros and the decimal point in the rupees.
+place_value_attempt_general,PLACE_VALUE,attempt,general,,"{child} is ten times too big or too small. Write the numbers under each other and line up the ones, tens and hundreds."
+place_value_summary_money,PLACE_VALUE,summary,money,,Some answers in rupees had a zero too many or too few. Count the zeros before you finish.
+place_value_summary_general,PLACE_VALUE,summary,general,,"Some answers were ten times too big or too small. Line up the ones, tens and hundreds."
+unit_miss_attempt_length,UNIT_MISS,attempt,length,,"Your number may be right. Check the unit: is it mm, cm, m or km?"
+unit_miss_attempt_weight,UNIT_MISS,attempt,weight,,"Your number may be right. Check the unit: is it g or kg, ml or litres?"
+unit_miss_summary_length,UNIT_MISS,summary,length,,"You sometimes forgot the unit of length or used a different one. Write mm, cm, m or km after the number."
+unit_miss_summary_weight,UNIT_MISS,summary,weight,,"You sometimes forgot the unit of weight or capacity or used a different one. Write g, kg, ml or litres after the number."
+order_swap_attempt_sharing,ORDER_SWAP,attempt,sharing,,"You used the right two numbers, but in the wrong order. What is being shared, and between how many?"
+order_swap_attempt_general,ORDER_SWAP,attempt,general,,"You used the right two numbers, but in the wrong order. Which one do you start with?"
+order_swap_summary_sharing,ORDER_SWAP,summary,sharing,,You sometimes swapped the two numbers when dividing. Start with the amount that is shared.
+order_swap_summary_general,ORDER_SWAP,summary,general,,"You sometimes swapped the two numbers. Start with the whole amount, then take away or divide."
+unknown_summary_time,UNKNOWN,summary,time,,"Some answers were not right yet. For time problems, write down the start and the end, then count on."
+unknown_summary_general,UNKNOWN,summary,general,,Some answers were not right yet. Read the Kannada once more and underline what is asked.

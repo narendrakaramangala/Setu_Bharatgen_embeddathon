@@ -37,6 +37,8 @@ Deadline: a working repo, submitted by 5 pm IST on 17 Dec 2026. The API stops at
 - `language.py`: rule-based language detection for typed questions (no model)
 - `sanity.py`: the STEP 3 sanity check on `data/sanity_pairs.csv`
 - `extract.py`, `app.py`, `evaluate.py`: STEPs 4–6
+- `feedback.py`: names a mistake by fixed rules; param2-embedding only ranks the sentences in `data/feedback_bank.csv` (`text_kn` is written by the user)
+- `progress.py`: points, streaks and stars in `data/progress.db` (local, git-ignored, nicknames only)
 - `data/ui_labels_kn.csv`: Kannada headings (key = the English text, kn = filled in by the user; never by a machine)
 - `solver.py`: rule-based solvers, standard library only, no model; `check_answers.py` scores them against `data/solver_key.csv`
 
