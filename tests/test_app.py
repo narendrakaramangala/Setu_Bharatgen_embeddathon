@@ -21,13 +21,15 @@ pytestmark = pytest.mark.skipif(not app.DATA.exists(), reason="run extract.py fi
 @pytest.fixture
 def at(monkeypatch, tmp_path):
     monkeypatch.setattr(progress, "DB", tmp_path / "progress.db")
+    monkeypatch.setenv("SETU_LABELS", str(tmp_path / "none.csv"))  # English headings, whatever has been filled in
+    monkeypatch.setattr(app, "LABELS", tmp_path / "none.csv")
     monkeypatch.delenv("SETU_ALLOW_API", raising=False)
     monkeypatch.setattr(embed.requests, "post", lambda *a, **k: pytest.fail("the app called the API"))
     return AppTest.from_file("../app.py", default_timeout=60).run()
 
 
 def page(at):
-    return " ".join(m.value for m in at.markdown)
+    return " ".join(m.value for m in [*at.markdown, *at.caption])
 
 
 @pytest.fixture
@@ -111,7 +113,7 @@ def test_wrong_wrong_then_the_answer(at):
     assert f"= {app.pretty(r)}" not in page(at)
     show_button(at).click().run()
     assert f"= {app.pretty(r)}" in page(at) and show_button(at) is None
-    assert next(x for x in at.text_input if x.label == app.ui("Your answer")).disabled
+    assert not any(x.label == app.ui("Your answer") for x in at.text_input) and at.text[0].value.endswith(app.pretty(app.Result(r.value * 10)))
 
 
 def test_right_after_a_slip_earns_the_bonus(at):

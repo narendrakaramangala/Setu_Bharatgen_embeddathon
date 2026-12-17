@@ -9,6 +9,7 @@ mistake by fixed rules, and param2-embedding picks the pre-written sentence. pro
 Headings come from data/ui_labels_kn.csv where a Kannada text has been filled in, and are in English otherwise.
 """
 import hashlib
+import os
 import random
 import re
 from collections import Counter
@@ -28,7 +29,7 @@ from solver import MIN_VOTES, UNITS, VOTERS, Case, Result, check, clean, number_
 from topics import with_topics
 
 DATA = Path(__file__).resolve().parent / "data" / "problems.csv"
-LABELS = DATA.with_name("ui_labels_kn.csv")
+LABELS = Path(os.environ.get("SETU_LABELS") or DATA.with_name("ui_labels_kn.csv"))
 NAMES = {"kn": "Kannada", "en": "English"}
 OTHER = {"kn": "en", "en": "kn"}
 # A same-topic match must be at least this similar. About 95% of Kannada-English pairs on different topics score lower.
@@ -88,9 +89,9 @@ def clean_view(text: str) -> str:
 
 
 def source(r) -> str:
-    book = ("bilingual book" if r["book"] == "bilingual" else "NCERT English book" if r["book"] == "english" and r["class"] <= 8
-            else f"{r['book'].title()}-medium book")
-    return f"Class {r['class']} maths, {book}, Part {r['part']}, PDF page {r['pdf_page']}"
+    book = (ui("bilingual book") if r["book"] == "bilingual" else ui("NCERT English book") if r["book"] == "english" and r["class"] <= 8
+            else ui("English-medium book") if r["book"] == "english" else ui("Kannada-medium book"))
+    return f"{ui('Class')} {r['class']} {ui('maths')}, {book}, {ui('Part')} {r['part']}, {ui('PDF page')} {r['pdf_page']}"
 
 
 def card(r, label: str, size: str = ""):
@@ -165,7 +166,7 @@ def worked_answer(text: str, case, twin=None) -> Result | None:
 
 @st.cache_data
 def bank(mtime: float, online: bool) -> tuple[pd.DataFrame, np.ndarray]:
-    rows = load_bank()
+    rows = load_bank(BANK)
     return rows, bank_vectors(rows)
 
 
@@ -217,9 +218,12 @@ def show_answer_box(text: str, query: np.ndarray, r: Result, case: Case, pid: st
     about = {"topic": topic, "op": op, "class": cls, "query": query, "contexts": contexts(text)}
     t, box = tries(pid), f"answer_{key}_{pid}"
     done = t["solved"] or t["shown"]
-    with st.form(f"check_{key}_{pid}"):
-        st.text_input(ui("Your answer"), key=box, max_chars=60, disabled=done)
-        st.form_submit_button(ui("Check"), disabled=done, on_click=submit, args=(box, pid, r, numbers, about))
+    if not done:
+        with st.form(f"check_{key}_{pid}"):
+            st.text_input(ui("Your answer"), key=box, max_chars=60)
+            st.form_submit_button(ui("Check"), on_click=submit, args=(box, pid, r, numbers, about))
+    elif t["last"]:
+        st.text(f"{ui('Your answer')}: {t['last']}")
     if t["solved"]:
         st.success(ui("✓ Correct!"))
     elif t["unread"]:
@@ -562,8 +566,8 @@ def show_chapters(df: pd.DataFrame, names: list[str]):
     for p, cs in sorted(rows.items(), key=lambda x: -len(weak[x[0]])):  # chapters that need attention first
         solved, total, answers = (sum(c[k] for c in cs) for k in ("solved", "total", "answers"))
         line = {ui("Class"): p[0], ui("Chapter"): p[1], ui("Progress"): 100 * solved / total if total else None,
-                ui("Solved"): f"{solved} / {total}" if total else "", ui("Problems read"): sum(c["read"] for c in cs), ui("Answers"): answers,
-                ui("Accuracy"): f"{sum(c['right'] for c in cs) / answers:.0%}" if answers else ""}
+                ui("Solved"): f"{solved} / {total}" if total else "", ui("Problems read"): sum(c["read"] for c in cs),
+                ui("Right answers"): f"{sum(c['right'] for c in cs)} / {answers}" if answers else ""}
         if who:
             c = cs[0]
             line |= {ui("Status"): ("⚠️ " if weak[p] else "") + ui(c["status"]), ui("Most frequent mistake"): ui(SLIP_NAMES[c["slip"]]) if c["slip"] else ""}
